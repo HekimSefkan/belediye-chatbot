@@ -278,8 +278,10 @@ def faq_list():
         query += " AND kategori = ?"
         params.append(selected_category)
     if search:
-        query += " AND (soru LIKE ? OR cevap LIKE ? OR anahtar_kelimeler LIKE ?)"
-        params.extend([f"%{search}%"] * 3)
+        escaped_search = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query += " AND (soru LIKE ? ESCAPE '\\' OR cevap LIKE ? ESCAPE '\\' " \
+                 "OR anahtar_kelimeler LIKE ? ESCAPE '\\')"
+        params.extend([f"%{escaped_search}%"] * 3)
     query += " ORDER BY id"
 
     return render_template(

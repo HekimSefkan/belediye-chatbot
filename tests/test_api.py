@@ -179,6 +179,17 @@ def test_admin_pages_render_after_login(admin_client):
         assert client.get(url).status_code == 200, url
 
 
+def test_admin_faq_percent_search_does_not_match_all_records(app, admin_client):
+    client, _ = admin_client
+    total_faqs = query_one(app, "SELECT COUNT(*) AS n FROM faq")["n"]
+
+    response = client.get("/admin/sss", query_string={"q": "%"})
+    html = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert f"{total_faqs} kayıt listeleniyor." not in html
+
+
 def test_admin_faq_create_updates_chatbot(admin_client):
     client, token = admin_client
     new_question = "Belediye hayvan barınağı ziyaret saatleri nedir?"
