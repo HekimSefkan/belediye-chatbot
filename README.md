@@ -158,6 +158,8 @@ flowchart LR
     A["Ana sayfa<br/>Hızlı Sorular"] -->|balona tıkla| B["Sohbet penceresi"]
     A -->|soruya tıkla| B
     B -->|cevap bulundu| C["Cevap +<br/>ilgili birim"]
+    C --> L["Bu cevabı neden verdim?<br/>(isteğe bağlı aç)"]
+    C --> M["👍 / 👎<br/>geri bildirim"]
     B -->|cevap yok /<br/>kapsam dışı| D["Yönlendirme +<br/>Evet/Hayır"]
     D -->|Evet| E["Sohbet içi<br/>talep formu"]
     E --> F["Talep no: #12"]
@@ -181,41 +183,69 @@ flowchart LR
 
    ![Sohbette başarılı cevap](docs/ekran_goruntuleri/02_sohbet_cevap.png)
 
-4. **Cevap bulunamadığında:** *“Net bir cevap bulamadım”* mesajı, yönlendirilen birim, varsa benzer soru önerileri ve **Evet, talep oluştur / Hayır** butonları gösterilir.
+4. **“Bu cevabı neden verdim?”:** Cevabın altındaki bağlantı varsayılan olarak kapalıdır; tıklanınca benzerlik yüzdesi, belirleyici kelimeler ve eşik çizgili doluluk çubuğu açılır.
+
+   ![Açıklama bölümü açık hâlde](docs/ekran_goruntuleri/11_aciklama_acik.png)
+
+5. **Cevap geri bildirimi:** Her cevabın altında *“Bu cevap işinize yaradı mı?”* satırı ve başparmak yukarı/aşağı butonları bulunur. Oy verilince butonların yerinde **“Teşekkürler”** yazar (aşağıdaki görüntüde üstteki cevap oylanmış, alttaki oylanmamıştır).
+
+   ![Geri bildirim butonları ve oy verildikten sonraki hâli](docs/ekran_goruntuleri/13_geri_bildirim.png)
+
+6. **Cevap bulunamadığında:** *“Net bir cevap bulamadım”* mesajı, yönlendirilen birim, varsa benzer soru önerileri ve **Evet, talep oluştur / Hayır** butonları gösterilir.
 
    ![Cevap bulunamayan soru ve talep teklifi](docs/ekran_goruntuleri/03_cevap_bulunamadi.png)
 
-5. **Konu kapsam dışıysa** (örn. *“elektrik faturamı nasıl öderim”*): *“Bu konu belediyemizin hizmet alanı dışında görünüyor”* mesajı ve talep seçeneği gösterilir.
-6. **Talep formu:** Sohbetin içinde açılır, konu ve birim önceden doludur. Zorunlu alanlar `*` ile işaretlidir; formun altında **aydınlatma notu** (hangi verilerin hangi amaçla kaydedildiği) yer alır. Gönderilince vatandaşa talep numarası verilir.
+7. **Cevap bulunamayınca açıklama:** Aynı bölüm bu kez *neden cevap verilmediğini* yazar: en yakın sorunun benzerliği ve eşik değeri görünür.
+
+   ![Cevap bulunamayan durumda açıklama bölümü](docs/ekran_goruntuleri/12_aciklama_cevap_yok.png)
+
+8. **Konu kapsam dışıysa** (örn. *“elektrik faturamı nasıl öderim”*): *“Bu konu belediyemizin hizmet alanı dışında görünüyor”* mesajı ve talep seçeneği gösterilir.
+9. **Talep formu:** Sohbetin içinde açılır, konu ve birim önceden doludur. Zorunlu alanlar `*` ile işaretlidir; formun altında **aydınlatma notu** (hangi verilerin hangi amaçla kaydedildiği) yer alır. Gönderilince vatandaşa talep numarası verilir.
 
    | Doldurulmuş form | Başarı mesajı |
    |---|---|
    | ![Doldurulmuş talep formu](docs/ekran_goruntuleri/04_talep_formu.png) | ![Talep başarı mesajı](docs/ekran_goruntuleri/05_talep_basari.png) |
 
-7. **Hatalı gönderim:** Reddedilen alanlar kırmızıyla işaretlenir, altında nedeni yazar ve formun altında özet görünür.
+10. **Hatalı gönderim:** Reddedilen alanlar kırmızıyla işaretlenir, altında nedeni yazar ve formun altında özet görünür.
 
-   ![Talep formunda hata mesajları](docs/ekran_goruntuleri/06_talep_hata_mesaji.png)
+    ![Talep formunda hata mesajları](docs/ekran_goruntuleri/06_talep_hata_mesaji.png)
 
 Telefonda sohbet penceresi tam ekran açılır:
 
 <img src="docs/ekran_goruntuleri/07_mobil_sohbet.png" alt="Mobil görünümde sohbet (390px)" width="300">
 
+**Açık / koyu tema**
+
+Üst menüdeki ay/güneş düğmesi temayı değiştirir. Seçim tarayıcıda saklanır; seçim yapılmamışsa işletim sisteminin teması kullanılır. Renkler tek bir tasarım değişkeni dosyasından (`static/css/tokens.css`) gelir, bu yüzden vatandaş arayüzü de admin paneli de aynı anda değişir.
+
+| Ana sayfa (koyu) | Sohbet (koyu) |
+|---|---|
+| ![Ana sayfa koyu temada](docs/ekran_goruntuleri/16_koyu_tema_ana_sayfa.png) | ![Sohbet koyu temada](docs/ekran_goruntuleri/17_koyu_tema_sohbet.png) |
+
 **Yönetici tarafı** (`/admin`)
 
 1. **Giriş:** kullanıcı adı ve şifre.
-2. **İstatistikler:** toplam soru, cevaplanamayan oranı, talep sayıları, 3 grafik (en çok sorulan kategoriler, cevaplanan/cevaplanamayan, son 7 gün) ve **son cevaplanamayan sorular** tablosu.
+2. **İstatistikler:** toplam soru, cevaplanamayan oranı, talep sayıları, **memnuniyet oranı**, SSS sayısı, 3 grafik (en çok sorulan kategoriler, cevaplanan/cevaplanamayan, son 7 gün), **son cevaplanamayan sorular** ve **olumsuz oy alan cevaplar** tabloları.
 
    ![Admin istatistik grafikleri](docs/ekran_goruntuleri/10_admin_istatistik.png)
 
-3. **SSS Yönetimi:** listeleme, kategori filtresi, arama, ekleme, düzenleme ve silme. Değişiklikler chatbota **anında** yansır.
+3. **Memnuniyet oranı kartı:** Diğer özet kartlarıyla aynı biçimdedir; oran %50'nin altına düşerse uyarı rengine döner, hiç oy yoksa “—” gösterir.
+
+   ![Memnuniyet oranı kartı](docs/ekran_goruntuleri/14_admin_memnuniyet_karti.png)
+
+4. **Olumsuz oy alan son 10 cevap:** Vatandaşın *“işime yaramadı”* dediği cevaplar. Her satırdan tek tıkla ilgili SSS'nin düzenleme ekranına gidilir.
+
+   ![Olumsuz oy alan cevaplar tablosu](docs/ekran_goruntuleri/15_admin_olumsuz_oylar.png)
+
+5. **SSS Yönetimi:** listeleme, kategori filtresi, arama, ekleme, düzenleme ve silme. Değişiklikler chatbota **anında** yansır.
 
    ![Admin SSS listesi](docs/ekran_goruntuleri/08_admin_sss_listesi.png)
 
-4. **Talep / Şikayetler:** duruma göre filtreleme. Durum kutusundan *Beklemede → İşlemde → Tamamlandı* seçilip **Kaydet** butonuna basılır.
+6. **Talep / Şikayetler:** duruma göre filtreleme. Durum kutusundan *Beklemede → İşlemde → Tamamlandı* seçilip **Kaydet** butonuna basılır.
 
    ![Admin talepler listesi](docs/ekran_goruntuleri/09_admin_talepler.png)
 
-5. **Sohbet Geçmişi:** tüm mesajlar ve skorları. Cevaplanamayan bir soru **“SSS olarak ekle”** bağlantısıyla tek tıkla bilgi tabanına eklenir.
+7. **Sohbet Geçmişi:** tüm mesajlar ve skorları. Cevaplanamayan bir soru **“SSS olarak ekle”** bağlantısıyla tek tıkla bilgi tabanına eklenir.
 
 Adım adım demo senaryosu: [docs/test_senaryolari.md](docs/test_senaryolari.md)
 
@@ -450,7 +480,7 @@ Diğer sınırlılıklar:
 | [docs/dogruluk_olcumu.md](docs/dogruluk_olcumu.md) | İyileştirme öncesi/sonrası doğruluk tabloları |
 | [docs/proje_analizi.md](docs/proje_analizi.md) | Güvenlik, kod kalitesi, test ve UX analizi: 43 bulgu, düzeltilenler ve açık kalanlar |
 | [docs/teslim_kontrol_listesi.md](docs/teslim_kontrol_listesi.md) | Teslimden önce işaretlenecek kontrol listesi |
-| [docs/ekran_goruntuleri/](docs/ekran_goruntuleri/) | Rapor ve sunum için 10 ekran görüntüsü |
+| [docs/ekran_goruntuleri/](docs/ekran_goruntuleri/) | Rapor ve sunum için 17 ekran görüntüsü |
 | [docs/staj_raporu_taslagi.md](docs/staj_raporu_taslagi.md) | Staj raporu için taslak metin |
 | [docs/sunum_taslagi.md](docs/sunum_taslagi.md) | 10 slaytlık sunum içeriği ve konuşma notları |
 | [docs/savunma_sorulari.md](docs/savunma_sorulari.md) | Komisyonun sorabileceği sorular ve cevapları |
