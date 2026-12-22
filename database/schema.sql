@@ -36,7 +36,11 @@ CREATE TABLE IF NOT EXISTS chat_log (
     benzerlik_skoru  REAL NOT NULL DEFAULT 0,
     cevap_bulundu_mu INTEGER NOT NULL DEFAULT 0,     -- 1: cevap bulundu, 0: bulunamadı
     kategori         TEXT DEFAULT NULL,              -- eşleşen SSS'nin kategorisi (istatistik grafiği için)
-    tarih            TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    tarih            TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    -- Aşağıdaki iki sütun sonradan eklendi; eski veritabanlarına init_db() ALTER TABLE ile ekler
+    -- (bkz. database/db.py -> ensure_chat_log_columns). Burada da aynı tanımla bulunmalıdır.
+    memnuniyet       INTEGER DEFAULT NULL CHECK (memnuniyet IN (0, 1)),  -- NULL: oy yok, 1: işe yaradı, 0: yaramadı
+    faq_id           INTEGER DEFAULT NULL            -- cevabın geldiği SSS (admin panelinde düzenleme bağlantısı için)
 );
 
 -- Admin paneli kullanıcıları (şifre düz metin değil, hash olarak saklanır)

@@ -5,6 +5,7 @@
    - Sağ alttaki balona tıklanınca sohbet penceresini açıp kapatmak
    - Kullanıcının mesajını /api/chat adresine gönderip cevabı göstermek
    - Her cevabın altında, varsayılan KAPALI "Bu cevabı neden verdim?" açıklamasını göstermek
+   - Cevabın altında "Bu cevap işinize yaradı mı?" başparmak oyunu /api/geri-bildirim adresine yollamak
    - Cevap bulunamazsa önerileri ve "talep oluştur" seçeneğini sunmak
    - Talep formunu gösterip /api/talep adresine göndermek
 
@@ -64,7 +65,7 @@
             body: JSON.stringify(data),
         });
         const body = await response.json().catch(function () { return {}; });
-        return { ok: response.ok, body: body };
+        return { ok: response.ok, status: response.status, body: body };
     }
 
     async function getJSON(url) {
@@ -177,6 +178,67 @@
                 row.remove();
             },
         };
+    }
+
+    /** Başparmak simgesi (satır içi SVG; rengi currentColor olduğu için her temada uyum sağlar). */
+    function thumbIcon(down) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS(ns, "path");
+        path.setAttribute("d", down
+            ? "M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"
+            : "M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3");
+        svg.appendChild(path);
+        return svg;
+    }
+
+    /**
+     * "Bu cevap işinize yaradı mı?" satırı. Oy /api/geri-bildirim adresine gönderilir;
+     * kaydedilince butonların yerinde "Teşekkürler" yazar. Bir mesaja bir kez oy verilebilir:
+     * butonlar tıklanır tıklanmaz devre dışı kalır (çift tıklama iki istek göndermez),
+     * sunucu da ikinci oyu zaten reddeder.
+     */
+    function buildFeedback(messageId) {
+        const row = el("div", "feedback");
+        row.appendChild(el("span", "feedback__label", "Bu cevap işinize yaradı mı?"));
+
+        const group = el("span", "feedback__buttons");
+        const status = el("span", "feedback__status");
+        status.setAttribute("role", "status");
+
+        function makeButton(vote, label) {
+            const button = el("button", "feedback__btn");
+            button.type = "button";
+            button.setAttribute("aria-label", label);
+            button.title = label;
+            button.appendChild(thumbIcon(vote === 0));
+            button.addEventListener("click", function () { submitVote(vote); });
+            return button;
+        }
+        const up = makeButton(1, "Evet, işime yaradı");
+        const down = makeButton(0, "Hayır, işime yaramadı");
+        group.append(up, down);
+        row.append(group, status);
+
+        async function submitVote(vote) {
+            up.disabled = down.disabled = true;
+            status.textContent = "";
+            try {
+                const result = await postJSON("/api/geri-bildirim", { mesaj_id: messageId, memnuniyet: vote });
+                if (result.ok || result.status === 409) {
+                    // Butonların yerine teşekkür yazılır (409: bu cevaba zaten oy verilmiş)
+                    group.replaceWith(el("span", "feedback__thanks", result.ok ? "Teşekkürler" : "Oyunuz daha önce alındı"));
+                    return;
+                }
+                throw new Error("kaydedilemedi");
+            } catch (error) {
+                up.disabled = down.disabled = false;
+                status.textContent = "Oyunuz kaydedilemedi, tekrar deneyin.";
+            }
+        }
+        return row;
     }
 
     /**
@@ -320,6 +382,11 @@
     /** /api/chat cevabını türüne göre ekrana yazar. */
     function renderBotReply(data, userText) {
         const bubble = addMessage("bot", data.answer);
+
+        // Selamlama ve teşekkür mesajları oylanmaz (memnuniyet oranını anlamsız şişirirdi)
+        if (data.mesaj_id && data.type !== "greeting" && data.type !== "thanks") {
+            bubble.parentNode.appendChild(buildFeedback(data.mesaj_id));
+        }
 
         // Açıklama, cevap baloncuğuyla aynı satırda (balonun hemen altında) durur
         if (data.explanation) {

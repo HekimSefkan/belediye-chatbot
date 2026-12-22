@@ -35,6 +35,8 @@ erDiagram
         INTEGER cevap_bulundu_mu
         TEXT kategori
         TEXT tarih
+        INTEGER memnuniyet
+        INTEGER faq_id
     }
     admin {
         INTEGER id PK
@@ -90,6 +92,10 @@ Her mesaj kaydedilir. Bu kayıtlar istatistik sayfasında ve SSS veritabanını 
 | `cevap_bulundu_mu` | INTEGER | 1: bulundu, 0: bulunamadı |
 | `kategori` | TEXT | Eşleşen SSS'nin kategorisi (bulunamadıysa NULL) |
 | `tarih` | TEXT | Mesaj zamanı |
+| `memnuniyet` | INTEGER | Vatandaşın geri bildirimi: NULL oy verilmedi, 1 işe yaradı (başparmak yukarı), 0 yaramadı (başparmak aşağı). Bir mesaja en fazla bir kez oy verilir |
+| `faq_id` | INTEGER | Cevabın geldiği SSS kaydı (cevap bulunamadıysa NULL). Admin panelinde olumsuz oy alan cevabın SSS'sine tek tıkla gitmek için kullanılır; yabancı anahtar değildir, SSS silinirse bağlantı kendiliğinden "SSS olarak ekle"ye döner |
+
+> **Geçiş (migration):** `memnuniyet` ve `faq_id` sonradan eklendi. Bu sütunlar yoksa uygulama açılırken `ALTER TABLE chat_log ADD COLUMN ...` ile eklenir (`database/db.py` -> `ensure_chat_log_columns`). Mevcut kayıtlar silinmez, sütunlar NULL başlar; işlem her açılışta güvenle tekrarlanabilir.
 
 > **Not:** Proje önerisindeki şemaya ek olarak `kategori` sütunu eklenmiştir. İstatistik sayfasındaki “en çok sorulan kategoriler” grafiği bu sütunla hesaplanır.
 

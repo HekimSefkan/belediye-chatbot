@@ -82,6 +82,8 @@ def init_db(config):
                 "sifirla.bat ile veritabanını yeniden oluşturabilirsiniz."
             ) from error
 
+        ensure_chat_log_columns(conn)
+
         faq_count = conn.execute("SELECT COUNT(*) FROM faq").fetchone()[0]
         if faq_count == 0:
             seed_faqs(conn, config["SEED_PATH"])
@@ -90,6 +92,29 @@ def init_db(config):
         conn.commit()
     finally:
         conn.close()
+
+
+# Sonradan eklenen chat_log sütunları: (sütun adı, ALTER TABLE'da kullanılacak tanım).
+# schema.sql içindeki tanımlarla aynı olmalıdır.
+CHAT_LOG_ADDED_COLUMNS = (
+    ("memnuniyet", "INTEGER DEFAULT NULL CHECK (memnuniyet IN (0, 1))"),
+    ("faq_id", "INTEGER DEFAULT NULL"),
+)
+
+
+def ensure_chat_log_columns(conn):
+    """
+    Eski bir veritabanında chat_log tablosuna eksik sütunları ekler; mevcut kayıtlara dokunmaz.
+
+    "CREATE TABLE IF NOT EXISTS" tablo zaten varsa onu değiştirmez; bu yüzden bu özellikten önce
+    oluşturulmuş veritabanlarında memnuniyet sütunu olmaz. Sütun varsa hiçbir şey yapılmaz,
+    yani fonksiyon her açılışta güvenle çalıştırılabilir. Yeni sütunlar NULL başlar
+    ("henüz oy verilmedi"), eski kayıtlar bozulmaz.
+    """
+    existing = {row["name"] for row in conn.execute("PRAGMA table_info(chat_log)")}
+    for name, definition in CHAT_LOG_ADDED_COLUMNS:
+        if name not in existing:
+            conn.execute(f"ALTER TABLE chat_log ADD COLUMN {name} {definition}")
 
 
 def seed_faqs(conn, seed_path):

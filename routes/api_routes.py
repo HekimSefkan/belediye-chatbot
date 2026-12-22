@@ -2,6 +2,7 @@
 JSON API uç noktaları (sohbet penceresindeki JavaScript bu adreslerle konuşur).
 
     POST /api/chat           -> mesajı eşleştir, cevap dön, chat_log'a kaydet
+    POST /api/geri-bildirim  -> bir bot cevabına başparmak yukarı/aşağı oyu (mesaj başına bir kez)
     POST /api/talep          -> talep/şikayet kaydı oluştur
     GET  /api/hizli-sorular  -> kategori bazlı hızlı soru listesi
     GET  /api/departmanlar   -> talep formundaki departman listesi
@@ -67,15 +68,59 @@ def chat():
     )
 
     # --- Sohbet geçmişine kaydet (parametreli sorgu -> SQL injection yok) ---
+    # faq_id sadece kayıt içindir (admin panelinde "SSS'yi düzenle" bağlantısı); vatandaşa gönderilmez
+    faq_id = result.pop("faq_id", None)
     db = get_db()
-    db.execute(
+    cursor = db.execute(
         "INSERT INTO chat_log (kullanici_mesaji, bot_cevabi, benzerlik_skoru, "
-        "cevap_bulundu_mu, kategori) VALUES (?, ?, ?, ?, ?)",
-        (message, result["answer"], result["score"], int(result["found"]), result["category"]),
+        "cevap_bulundu_mu, kategori, faq_id) VALUES (?, ?, ?, ?, ?, ?)",
+        (message, result["answer"], result["score"], int(result["found"]), result["category"], faq_id),
     )
     db.commit()
 
+    # Arayüz, geri bildirimi bu numarayla gönderir
+    result["mesaj_id"] = cursor.lastrowid
     return jsonify(result)
+
+
+def _is_plain_int(value):
+    """JSON'daki true/false Python'da int sayıldığı için bool açıkça dışarıda tutulur."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+@api_bp.route("/geri-bildirim", methods=["POST"])
+def feedback():
+    """
+    "Bu cevap işinize yaradı mı?" oyunu kaydeder.
+        {"mesaj_id": 12, "memnuniyet": 1}   1: işe yaradı, 0: yaramadı
+
+    Bir mesaja yalnızca BİR kez oy verilebilir. Bu kural sunucuda, tek bir
+    "UPDATE ... WHERE memnuniyet IS NULL" sorgusuyla uygulanır; böylece aynı anda gelen iki istek
+    de ilk oyu ezemez. Cevaplar: 200 kaydedildi, 400 geçersiz istek, 404 böyle bir mesaj yok,
+    409 bu mesaja zaten oy verilmiş.
+    """
+    data = read_json_object()
+    message_id, vote = data.get("mesaj_id"), data.get("memnuniyet")
+
+    if not _is_plain_int(message_id) or message_id < 1:
+        return jsonify({"error": "Geçersiz mesaj numarası."}), 400
+    if not _is_plain_int(vote) or vote not in (0, 1):
+        return jsonify({"error": "Geçersiz oy değeri."}), 400
+
+    db = get_db()
+    cursor = db.execute(
+        "UPDATE chat_log SET memnuniyet = ? WHERE id = ? AND memnuniyet IS NULL",
+        (vote, message_id),
+    )
+    db.commit()
+
+    if cursor.rowcount == 0:
+        exists = db.execute("SELECT 1 FROM chat_log WHERE id = ?", (message_id,)).fetchone()
+        if exists is None:
+            return jsonify({"error": "Bu mesaj bulunamadı."}), 404
+        return jsonify({"error": "Bu cevaba zaten oy verdiniz."}), 409
+
+    return jsonify({"success": True})
 
 
 def validate_ticket(data, departments):

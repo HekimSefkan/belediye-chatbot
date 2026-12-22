@@ -25,7 +25,7 @@ THANKS_ANSWER = "Rica ederim! Başka bir konuda yardımcı olabilirsem sormanız
 
 def make_reply(reply_type, answer, *, found=False, score=0.0, category=None,
                department=None, matched_question=None, suggestions=None, offer_ticket=False,
-               explanation=None):
+               explanation=None, faq_id=None):
     """
     Tüm cevap türleri için ortak sözlük yapısı.
     Bu sözlük hem /api/chat cevabı olarak döner hem de chat_log tablosuna kaydedilir.
@@ -43,6 +43,8 @@ def make_reply(reply_type, answer, *, found=False, score=0.0, category=None,
         "suggestions": suggestions or [],
         "offer_ticket": offer_ticket,
         "explanation": explanation,
+        # Sadece sunucu içinde kullanılır (chat_log kaydı); /api/chat cevabından çıkarılır
+        "faq_id": faq_id,
     }
 
 
@@ -126,7 +128,7 @@ def build_response(message, matcher, routing_threshold, default_department):
         return make_reply(
             "answer", faq["cevap"], found=True, score=match["score"],
             category=faq["kategori"], department=faq["departman"],
-            matched_question=faq["soru"],
+            matched_question=faq["soru"], faq_id=faq.get("id"),
             explanation=build_explanation(
                 "match", score=match["score"], threshold=threshold,
                 matched_question=closest, keywords=match["keywords"],

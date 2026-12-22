@@ -30,6 +30,7 @@ from database.db import fetch_categories, fetch_departments, get_db
 admin_bp = Blueprint("admin", __name__)
 
 TICKET_STATUSES = ["Beklemede", "İşlemde", "Tamamlandı"]
+NEGATIVE_FEEDBACK_LIMIT = 10   # istatistik sayfasında listelenecek olumsuz oy sayısı
 FAQ_FIELDS = ("kategori", "soru", "cevap", "anahtar_kelimeler", "departman")
 
 # SSS formu alanları: (ekranda görünen ad, zorunlu mu, en fazla karakter)
@@ -233,6 +234,22 @@ def statistics():
         "WHERE cevap_bulundu_mu = 0 ORDER BY id DESC LIMIT 8"
     ).fetchall()
 
+    # Memnuniyet: COUNT(memnuniyet) yalnızca oy verilmiş (NULL olmayan) satırları sayar
+    votes = db.execute(
+        "SELECT COUNT(memnuniyet) AS oy, COALESCE(SUM(memnuniyet), 0) AS olumlu FROM chat_log"
+    ).fetchone()
+    vote_count, positive_votes = votes["oy"], votes["olumlu"]
+    satisfaction_rate = round(positive_votes * 100 / vote_count, 1) if vote_count else None
+
+    # Olumsuz oy alan son cevaplar. LEFT JOIN: SSS sonradan silinmişse satır yine listelenir,
+    # sadece "düzenle" yerine "SSS olarak ekle" bağlantısı gösterilir (faq_var boş olur).
+    negative_feedback = db.execute(
+        "SELECT c.id, c.kullanici_mesaji, c.bot_cevabi, c.kategori, c.benzerlik_skoru, c.tarih, "
+        "c.faq_id, f.id AS faq_var FROM chat_log c LEFT JOIN faq f ON f.id = c.faq_id "
+        "WHERE c.memnuniyet = 0 ORDER BY c.id DESC LIMIT ?",
+        (NEGATIVE_FEEDBACK_LIMIT,),
+    ).fetchall()
+
     # Grafik verileri şablonda JSON'a çevrilip Chart.js'e verilir
     chart_data = {
         "categories": {
@@ -256,6 +273,12 @@ def statistics():
         ticket_total=sum(ticket_counts.values()),
         faq_count=faq_count,
         recent_unanswered=recent_unanswered,
+        vote_count=vote_count,
+        positive_votes=positive_votes,
+        negative_votes=vote_count - positive_votes,
+        satisfaction_rate=satisfaction_rate,
+        negative_feedback=negative_feedback,
+        negative_limit=NEGATIVE_FEEDBACK_LIMIT,
         chart_data=chart_data,
     )
 

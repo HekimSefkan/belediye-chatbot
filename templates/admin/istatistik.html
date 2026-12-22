@@ -31,6 +31,18 @@
             <span class="badge badge--done">{{ ticket_counts['Tamamlandı'] }} Tamamlandı</span>
         </span>
     </div>
+    <!-- Memnuniyet: oy yoksa nötr kart, oran %50'nin altındaysa uyarı rengi (cevaplanamayan kartıyla aynı mantık) -->
+    <div class="stat-card {{ '' if satisfaction_rate is none else ('stat-card--warn' if satisfaction_rate < 50 else 'stat-card--success') }}">
+        {% if satisfaction_rate is none %}
+        <strong class="stat-value">—</strong>
+        <span class="stat-label">Memnuniyet oranı</span>
+        <span class="stat-sub">Henüz oy verilmedi</span>
+        {% else %}
+        <strong class="stat-value">%{{ satisfaction_rate }}</strong>
+        <span class="stat-label">Memnuniyet oranı</span>
+        <span class="stat-sub">{{ positive_votes }} olumlu, {{ negative_votes }} olumsuz oy</span>
+        {% endif %}
+    </div>
     <div class="stat-card stat-card--success">
         <strong class="stat-value">{{ faq_count }}</strong>
         <span class="stat-label">SSS kaydı</span>
@@ -93,6 +105,44 @@
     </div>
     {% else %}
         <p class="empty">Cevaplanamayan soru yok. 🎉</p>
+    {% endif %}
+</section>
+
+<!-- Vatandaşın "işime yaramadı" dediği cevaplar: SSS'yi düzeltmek için en doğru başlangıç noktası -->
+<section class="panel" id="olumsuz-oylar">
+    <div class="panel-head">
+        <h2>Olumsuz oy alan son {{ negative_limit }} cevap</h2>
+    </div>
+    <p class="hint">Vatandaşın "işime yaramadı" dediği cevaplar. İlgili SSS kaydını düzenleyerek cevabı iyileştirebilirsiniz.</p>
+    {% if negative_feedback %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Vatandaş sorusu</th><th>Verilen cevap</th><th></th></tr></thead>
+            <tbody>
+            {% for row in negative_feedback %}
+                <tr>
+                    <td>
+                        <span class="strong">{{ row.kullanici_mesaji }}</span>
+                        <span class="cell-sub">{{ row.tarih }}</span>
+                    </td>
+                    <td>
+                        <div class="clamp muted" title="{{ row.bot_cevabi }}">{{ row.bot_cevabi }}</div>
+                        {% if row.kategori %}<span class="tag cell-sub">{{ row.kategori }}</span>{% endif %}
+                    </td>
+                    <td class="nowrap">
+                        {% if row.faq_var %}
+                            <a href="{{ url_for('admin.faq_edit', faq_id=row.faq_var) }}">SSS'yi düzenle →</a>
+                        {% else %}
+                            <a href="{{ url_for('admin.faq_create', soru=row.kullanici_mesaji) }}">SSS olarak ekle →</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty">Olumsuz oy alan cevap yok.</p>
     {% endif %}
 </section>
 {% endblock %}
