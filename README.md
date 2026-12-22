@@ -125,7 +125,7 @@ Uygulama `.env` dosyası **olmadan da** varsayılan ayarlarla çalışır. Ayarl
 |---|---|---|
 | **`basla.bat`** | Uygulamayı başlatır, tarayıcıyı açar, gerekirse ilk kurulumu yapar | Her kullanımda |
 | **`sifirla.bat`** | Veritabanını silip 70 demo SSS ile yeniden oluşturur. Onay için `E` yazmanız istenir. | **Demodan önce** temiz başlangıç için (önce `basla.bat` penceresini kapatın) |
-| **`testleri_calistir.bat`** | 122 otomatik testi çalıştırır ve sonucu gösterir | Kodda değişiklik yaptıktan sonra |
+| **`testleri_calistir.bat`** | 189 otomatik testi çalıştırır ve sonucu gösterir | Kodda değişiklik yaptıktan sonra |
 
 `.bat` dosyaları konsolu UTF-8'e (`chcp 65001`) alır, bu yüzden mesajlar Türkçe karakterlerle görünür.
 
@@ -228,9 +228,45 @@ Adım adım demo senaryosu: [docs/test_senaryolari.md](docs/test_senaryolari.md)
 - Selamlama ve teşekkür mesajlarına kısa cevap
 - Kapsam dışı konuları (elektrik, doğalgaz, sağlık, eğitim…) tanıyıp yanlış cevap vermeme
 - Sohbet içinde alan bazlı hata mesajları gösteren talep formu
+- **Açıklanabilirlik:** Her cevabın altında, tıklayınca açılan “Bu cevabı neden verdim?” bölümü ([5.1](#51-bu-cevabı-neden-verdim))
+- **Cevap geri bildirimi:** Başparmak yukarı/aşağı oyu, admin panelinde memnuniyet oranı ve olumsuz oy alan cevaplar ([5.2](#52-cevap-geri-bildirimi))
 - Tüm sohbetlerin kaydedilmesi ve istatistiklerde kullanılması
 - Mobil uyumlu arayüz (vatandaş ve admin)
 - Tamamen offline çalışma: Chart.js dahil tüm dosyalar projenin içinde
+
+### 5.1 “Bu cevabı neden verdim?”
+
+Chatbot her cevabında kararını açıklayabilir. Sohbette cevap balonunun altında küçük bir **“Bu cevabı neden verdim?”** bağlantısı durur; **varsayılan olarak kapalıdır**, tıklanınca açılır ve arayüzü kalabalıklaştırmaz. İçeriği sade Türkçedir, teknik terim kullanmaz:
+
+- Cevap bulunduğunda: *“Sorunuzu 'Su faturamı nasıl ödeyebilirim?' sorusuyla %66 benzer buldum. Belirleyici kelimeler: fatura, ödeyebilirim, su.”*
+- Cevap bulunamadığında: *“En yakın soru %26 benzerlikti, eşik %35 olduğu için cevap vermedim.”*
+- Kapsam dışı konularda hangi kelimenin belediyenin görev alanı dışında kaldığı yazılır.
+
+Benzerlik skoru ince bir doluluk çubuğuyla da gösterilir; çubuktaki dikey çizgi cevap verme eşiğidir. Çubuk ve metinler açık ve koyu temada tasarım sistemi değişkenleriyle (`tokens.css`) çizilir.
+
+**Belirleyici kelimeler nasıl bulunur?** Kosinüs benzerliği, mesaj ve SSS vektörlerinin aynı kelimedeki TF-IDF ağırlıklarının çarpımlarının toplamıdır. `chatbot/matcher.py` bu çarpımları kelime kelime döndürür; en yüksek katkıyı yapan 3 ortak kelime “belirleyici” sayılır. Nadir kelimeler (yüksek IDF) doğal olarak öne çıkar ve üç kelimenin katkılarının toplamı skora eşittir. Kökler (*fatur*) yerine okunabilir kelime gösterilir (*fatura*).
+
+`POST /api/chat` cevabındaki `explanation` alanı:
+
+```jsonc
+{
+  "reason": "match",             // match | below | out_of_scope | no_match | smalltalk
+  "text": "Sorunuzu '...' sorusuyla %66 benzer buldum. Belirleyici kelimeler: fatura, ödeyebilirim, su.",
+  "matched_question": "Su faturamı nasıl ödeyebilirim?",
+  "score": 0.6628, "score_percent": 66,
+  "threshold": 0.35, "threshold_percent": 35,
+  "keywords": [{"word": "fatura", "weight": 0.2826}, ...],
+  "show_bar": true
+}
+```
+
+### 5.2 Cevap geri bildirimi
+
+- Her bot cevabının altında **“Bu cevap işinize yaradı mı?”** satırı ve başparmak yukarı/aşağı butonları bulunur. (Selamlama ve teşekkür mesajları oylanmaz; memnuniyet oranını anlamsız şişirirdi.)
+- Oy `POST /api/geri-bildirim` ile kaydedilir: `{"mesaj_id": 12, "memnuniyet": 1}` (1: işe yaradı, 0: yaramadı). Kaydedilince butonların yerinde **“Teşekkürler”** yazar.
+- **Bir mesaja yalnızca bir kez oy verilir.** Kural sunucuda tek bir `UPDATE ... WHERE memnuniyet IS NULL` sorgusuyla uygulanır; ikinci oy `409` döner ve ilk oyu değiştiremez. Geçersiz istek `400`, olmayan mesaj `404` döner.
+- Oylar `chat_log.memnuniyet` sütununda tutulur (`NULL` oy yok, `1` olumlu, `0` olumsuz). **Mevcut veritabanı bozulmaz:** sütun yoksa uygulama açılırken `ALTER TABLE` ile eklenir, eski kayıtlar korunur, işlem her açılışta güvenle tekrarlanır (`database/db.py` → `ensure_chat_log_columns`). Cevabın geldiği SSS'yi tutan `faq_id` sütunu da aynı yolla eklenir.
+- **Admin → İstatistikler** sayfasında iki yeni öğe vardır: mevcut kartlarla aynı biçimde bir **memnuniyet oranı** kartı (oran %50'nin altına düşerse uyarı rengine döner) ve **“Olumsuz oy alan son 10 cevap”** tablosu. Tablodaki her satırdan tek tıkla ilgili SSS'nin **düzenleme ekranına** gidilir (SSS silinmişse veya cevap bir SSS'den gelmediyse “SSS olarak ekle” bağlantısı çıkar).
 
 ## 6. Kullanılan teknolojiler
 
@@ -305,14 +341,16 @@ Kontrol seti, yöntemin daha önce görmediği sorulardaki gerçekçi başarıs�
 .\venv\Scripts\python.exe -m pytest -v
 ```
 
-**122 test** bulunur:
+**189 test** bulunur:
 
 | Dosya | Test | Kapsam |
 |---|---|---|
 | `tests/test_matcher.py` | 34 | Metin ön işleme, eşleştirme doğruluğu, kapsam dışı kontrolü, cevap türleri |
-| `tests/test_api.py` | 21 | `/api/chat` ve `/api/talep`, admin girişi, CSRF, SQL injection denemesi |
+| `tests/test_api.py` | 22 | `/api/chat` ve `/api/talep`, admin girişi, CSRF, SQL injection denemesi |
 | `tests/test_admin_akisi.py` | 1 | **Admin panelinin uçtan uca kullanımı:** giriş → cevaplanamayan sorudan SSS oluşturma → düzenleme → silme → talep durumu → çıkış |
 | `tests/test_guvenlik_ve_hatalar.py` | 52 | Sahte oturum çerezi, debug modu, giriş denemesi sınırı, güvenlik başlıkları, bozuk JSON gövdeleri, telefon/alan doğrulaması, emoji ve İngilizce mesajlar, admin sayfalarında XSS, bozuk seed/veritabanı hataları |
+| `tests/test_aciklanabilirlik.py` | 21 | “Bu cevabı neden verdim?”: ortak kelimeler ve TF-IDF ağırlıkları, `explanation` alanı (cevap bulundu / eşik altı / kapsam dışı / selamlama), jargon içermeyen metin, varsayılan kapalı bölüm, tema değişkenleriyle uyum |
+| `tests/test_geri_bildirim.py` | 45 | Geri bildirim: eski veritabanına `ALTER TABLE` ile sütun ekleme (veri korunur, tekrarlanabilir), mesaj başına tek oy, geçersiz istekler, memnuniyet kartı, olumsuz oy tablosu ve SSS bağlantıları, sohbet arayüzü |
 | `tests/test_teslim_oncesi.py` | 14 | Projede eski şehir adının kalmaması, favicon, talep red mesajları ve konsol kaydı, aydınlatma notu, waitress sunucusu, `.bat` dosyalarının UTF-8/CRLF biçimi |
 
 Testler geçici bir veritabanı kullanır, gerçek `chatbot.db` dosyasına dokunmaz.
@@ -337,11 +375,11 @@ belediye-chatbot/
 │   └── db.py               # Bağlantı, kurulum ve ortak sorgular
 ├── chatbot/
 │   ├── preprocessor.py     # Türkçe metin temizleme, stopword ve kapsam dışı kelime listeleri
-│   ├── matcher.py          # TF-IDF + cosine similarity eşleştirme
-│   └── responses.py        # Eşleşme sonucunu vatandaş cevabına dönüştürme
+│   ├── matcher.py          # TF-IDF + cosine similarity eşleştirme, belirleyici kelimeler
+│   └── responses.py        # Eşleşme sonucunu vatandaş cevabına ve “neden” açıklamasına dönüştürme
 ├── routes/
 │   ├── chat_routes.py      # Ana sayfa
-│   ├── api_routes.py       # /api/chat, /api/talep, /api/hizli-sorular, /api/departmanlar
+│   ├── api_routes.py       # /api/chat, /api/geri-bildirim, /api/talep, /api/hizli-sorular, /api/departmanlar
 │   └── admin_routes.py     # Admin paneli
 ├── templates/              # Jinja2 HTML şablonları (index.html + admin/)
 ├── static/
@@ -395,6 +433,7 @@ Diğer sınırlılıklar:
 - **Yazım hatalarına toleransı sınırlıdır:** *“faturmı”* gibi harf hataları kök bulmayı bozabilir.
 - **Bağlamı hatırlamaz:** Her mesaj bağımsız değerlendirilir. *“Peki ücreti ne kadar?”* gibi önceki soruya bağlı sorular anlaşılmaz.
 - **Bilgi tabanı kadar iyidir:** SSS'de olmayan konuyu bilemez. Bu yüzden sohbet geçmişinden SSS oluşturma akışı eklenmiştir.
+- **Geri bildirim oyları kimliksizdir:** Oylama için giriş gerekmez ve mesaj numarası ardışıktır; kötü niyetli biri başkasının cevabına oy verebilir. “Mesaj başına tek oy” kuralı aynı numaraya ikinci oyu engeller, ancak kişi başına tek oyu garanti etmez. Demo için yeterlidir; gerçek kullanımda oturuma/çereze bağlı bir oy anahtarı gerekir.
 - Tek admin kullanıcısı vardır, rol yönetimi yoktur. Uygulama waitress ile çalışır; gerçek yayında önüne HTTPS sağlayan bir web sunucusu gerekir.
 - Genel API'de (sohbet, talep) hız sınırı yoktur. KVKK açısından talep formuna aydınlatma notu eklenmiştir, ancak veri saklama süresi ve silme süreci tanımlı değildir. Açık kalan diğer maddeler için [docs/proje_analizi.md](docs/proje_analizi.md) “Grup 3” bölümüne bakın.
 
