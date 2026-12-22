@@ -118,6 +118,68 @@ Toplam **189 test**; hepsi geçiyor. 4. ve 7. gruplar, projeyi baştan sona anal
 - Vatandaşın talep numarasıyla durum sorgulayabilmesi
 - Belediye web sitesine ve e-belediyeye entegrasyon
 
+### 11. Açıklanabilirlik neden önemli? Vatandaş bunu neden görsün?
+
+Chatbot bir cevap verdiğinde vatandaşın aklındaki ilk soru şu: *“Bu gerçekten benim sorumun cevabı mı?”* Sistem içeride bir benzerlik skoru hesaplıyor zaten; bunu saklamak için bir neden yok.
+
+- **Güven:** Cevabın altında *“Sorunuzu 'Mahallemde çöpler hangi günler toplanıyor?' sorusuyla %57 benzer buldum”* yazıyor. Vatandaş eşleşmenin tutup tutmadığını kendisi görüyor.
+- **Yanlış cevabı fark etme:** Yöntemin en büyük zayıflığı kelime benzerliği. *“Telefon faturası”* sorusu su faturasıyla eşleşirse, açıklama bunu açık ediyor. Hata gizlenmiyor.
+- **Sessizliğin de bir nedeni var:** Cevap verilmediğinde *“en yakın soru %26 benzerlikti, eşik %35 olduğu için cevap vermedim”* diyor. “Bilmiyorum” demekten daha dürüst ve daha bilgilendirici.
+- **Kamu kurumu:** Vatandaşa verilen bir cevabın gerekçesinin gösterilebilmesi, idari işlemlerde zaten beklenen bir şey.
+
+Arayüzü kalabalıklaştırmamak için bölüm **varsayılan olarak kapalı**; merak eden tıklıyor.
+📄 `chatbot/responses.py` → `build_explanation()`, `tests/test_aciklanabilirlik.py`
+
+### 12. Neden LLM kullanmadın? Yerel çalışan bir model de kurabilirdin.
+
+Ücretli API tarafını 2. soruda anlattım (maliyet, internet, KVKK, bilgi uydurma). *Yerel* bir açık kaynak LLM sorusu ayrı; onu da düşündüm:
+
+- **Donanım:** İşe yarar bir modelin makul hızda çalışması için ekran kartı gerekiyor. Elimdeki ofis bilgisayarında cevap saniyeler sürerdi; şu an milisaniye.
+- **Bilgi uydurma riski devam ediyor:** Model yerelde çalışsa da cümleyi kendisi üretir. Bir belediyede *“nikah ücreti 500 lira”* gibi uydurulmuş bir bilgi gerçek bir sorun olur. Bu sistem yalnızca personelin onayladığı SSS cevabını gösteriyor, kendi cümle kurmuyor.
+- **Açıklanabilirlik:** LLM'in neden o cevabı verdiğini bir sayıyla gösteremem. TF-IDF'te gösterebiliyorum, hatta ekranda gösteriyorum.
+- **Savunulabilirlik:** 20 günlük bir stajyer projesinde, her satırını anlatabildiğim bir yöntem tercih ettim.
+
+Bunun doğru yolu bence şu: LLM'i **cevap üreten** değil, **arama yapan** katman olarak kullanmak (SSS'leri bulup olduğu gibi göstermek). Bunu README'de geliştirme fikri olarak yazdım.
+
+### 13. Geri bildirim verisini ne için kullanıyorsun?
+
+Tek bir iş için: **yanlış cevapları bulmak.**
+
+Daha önce sadece *cevaplanamayan* soruları görebiliyordum. Oysa asıl tehlikeli olan, yüksek skorla verilmiş **yanlış** cevap: istatistikte başarı gibi görünüyor ama vatandaşın işine yaramıyor. Başparmak aşağı oyu bunu görünür yapıyor.
+
+- Oy `chat_log` tablosundaki `memnuniyet` sütununa yazılıyor (NULL oy yok, 1 olumlu, 0 olumsuz).
+- Admin panelinde iki yerde çıkıyor: **memnuniyet oranı kartı** ve **“olumsuz oy alan son 10 cevap”** tablosu.
+- Tablodaki her satırdan tek tıkla ilgili SSS'nin düzenleme ekranına gidiliyor. Yani veri rapor olarak kalmıyor, doğrudan bir düzeltme işine dönüşüyor.
+
+Oy dışında hiçbir şey toplamıyorum: kimlik, çerez, IP yok. Bu aynı zamanda sınırlılığı: oylar kimliksiz olduğu için kişi başına tek oyu garanti edemiyorum, sadece **mesaj başına** tek oyu garanti ediyorum.
+📄 `routes/api_routes.py` → `/api/geri-bildirim`, `tests/test_geri_bildirim.py`
+
+### 14. Açık/koyu temayı nasıl yaptın?
+
+İki stil dosyası yazmadım; **aynı değişkenlere ikinci bir değer kümesi** verdim.
+
+1. Tüm renkler `static/css/tokens.css` dosyasında CSS değişkeni olarak duruyor (örn. `--yuzey`, `--metin`, `--vurgu`).
+2. Koyu tema, `html[data-theme="dark"]` seçicisi altında aynı değişkenlere koyu değerler atıyor. Başka hiçbir dosya değişmiyor.
+3. `theme.js` düğmeye basılınca `<html>` etiketine `data-theme` yazıyor ve seçimi `localStorage`'a kaydediyor. Seçim yoksa işletim sisteminin tercihi (`prefers-color-scheme`) kullanılıyor.
+4. Bu betik `<head>` içinde, sayfa çizilmeden **önce** çalışıyor; yoksa açılışta bir an beyaz ekran görünür (“tema titremesi”).
+
+Renklerin okunabilir olduğunu tahminle değil ölçerek kontrol ettim: `scripts/kontrast_kontrol.py` her renk çifti için WCAG kontrast oranını hesaplıyor.
+📄 `static/css/tokens.css`, `static/js/theme.js`
+
+### 15. “Tasarım sistemi” ne demek? Projede ne işe yaradı?
+
+Tasarım sistemi, arayüzün **ortak kararlarını tek yerde toplamak** demek: hangi renkler, hangi boşluk ölçüleri, hangi köşe yarıçapları, hangi yazı boyutları kullanılacak.
+
+Önce renkler üç CSS dosyasına dağılmıştı ve aynı yeşilin birkaç farklı tonu vardı. Şimdi hepsi `tokens.css` içinde değişken; diğer dosyalar sabit renk yazmıyor, bu değişkenleri çağırıyor.
+
+Kazancı somut:
+- **Koyu tema bir günde bitti.** Tek dosyada ikinci bir değer kümesi yazmak yetti.
+- Bir rengi değiştirmek için tek satır düzenlemek yeterli; arayüzün tamamı birlikte değişiyor.
+- Kartlar, butonlar ve tablolar aynı ölçüleri kullandığı için ekranlar tutarlı duruyor.
+- Bunu bozmamak için test yazdım: yeni stillerde sabit renk kodu (`#1a1a1a` gibi) bulunursa test başarısız oluyor.
+
+Kısacası küçük bir projede bile “renk ve ölçüleri tek yerden yönetmek”, sonradan gelen bir isteği (koyu tema) ucuza yapmamı sağladı.
+
 ### Ek soru: Terminalde “WARNING: This is a development server” uyarısı neydi? Konsoldaki 400 satırları hata mı?
 
 Flask'ın kendi sunucusu (`app.run`) her açılışta *“This is a development server. Do not use it in a production deployment.”* uyarısını verir. Bu bir hata değil, o sunucunun kod yazarken kolaylık için tasarlandığını, aynı anda çok kullanıcıya hizmet vermek ve güvenlik sertleştirmesi için yapılmadığını hatırlatan bir nottur. Uygulamamı bu yüzden Windows'ta sorunsuz çalışan, saf Python ile yazılmış tek paketlik bir üretim (WSGI) sunucusu olan **waitress** ile başlatıyorum; uyarı artık çıkmıyor. Gerçek yayında waitress'in önüne HTTPS sağlayan IIS veya nginx gibi bir web sunucusu konulmalıdır. Konsoldaki `POST /api/talep 400` satırları da hata değildir: vatandaşın formda eksik veya hatalı alan bıraktığını gösterir. Hemen üstündeki satır hangi alanın reddedildiğini yazar, vatandaş aynı nedeni ekranda kırmızıyla görür ve düzeltince `201` (kaydedildi) döner.
@@ -137,5 +199,10 @@ Flask'ın kendi sunucusu (`app.run`) her açılışta *“This is a development 
 | Güvenlik? | Parametreli SQL, hash'li şifre, rastgele oturum anahtarı, giriş denemesi sınırı, CSRF token, XSS'e karşı textContent. |
 | Test? | 189 otomatik test: birim, API, uçtan uca admin senaryosu, güvenlik, açıklanabilirlik, geri bildirim ve teslim öncesi kontroller. |
 | Development server uyarısı? | Flask'ın geliştirme sunucusunun notu; uygulama waitress ile çalıştığı için artık çıkmıyor. |
+| Açıklanabilirlik neden önemli? | Vatandaş cevabın hangi soruyla yüzde kaç eşleştiğini görüyor; yanlış eşleşme saklanmıyor, cevap verilmediğinde de nedeni yazıyor. |
+| Neden LLM yok? | Ücretli/internet/KVKK'nın yanında: yerel model bile donanım ister, cümleyi kendi uydurur ve kararını sayıyla açıklayamaz. |
+| Geri bildirim ne işe yarıyor? | Yüksek skorla verilmiş **yanlış** cevapları bulmak; panelde olumsuz oy tablosundan tek tıkla SSS düzeltiliyor. |
+| Koyu tema nasıl? | Renkler `tokens.css` içinde değişken; koyu tema aynı değişkenlere ikinci bir değer kümesi veriyor, `theme.js` seçimi saklıyor. |
+| Tasarım sistemi ne? | Renk, boşluk ve ölçülerin tek dosyada toplanması; koyu temayı ve tutarlı ekranları ucuza getirdi. |
 | KVKK? | Talep formunda aydınlatma notu var, konsola kişisel veri yazılmıyor; saklama süresi kurumla belirlenmeli. |
 | Bulduğun en ciddi hata? | Kodda sabit oturum anahtarı → şifresiz admin girişi. Kendim denedim, düzelttim, testle kanıtladım. |
