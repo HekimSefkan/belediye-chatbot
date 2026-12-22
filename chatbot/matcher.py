@@ -29,7 +29,10 @@ from flask import current_app
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-from chatbot.preprocessor import OUT_OF_SCOPE_STEMS, clean_text
+from chatbot.preprocessor import OUT_OF_SCOPE_STEMS, clean_text, display_words
+
+# Açıklamada en fazla kaç belirleyici kelime gösterileceği
+EXPLAIN_WORD_LIMIT = 3
 
 
 # Eğitilmiş modelin tüm parçaları tek bir nesnede tutulur (bkz. FAQMatcher.fit):
@@ -101,6 +104,40 @@ class FAQMatcher:
         ranked = sorted(enumerate(scores), key=lambda pair: pair[1], reverse=True)
         return [(float(score), index) for index, score in ranked]
 
+    @staticmethod
+    def _shared_keywords(model, cleaned, index, message, limit=EXPLAIN_WORD_LIMIT):
+        """
+        Mesaj ile eşleşen SSS'nin ORTAK kelimelerini ve bu kelimelerin benzerliğe katkısını döndürür:
+            [{"word": "fatura", "weight": 0.4123}, ...]   (katkısı en yüksek 'limit' kelime)
+
+        Kosinüs benzerliği, iki vektörün aynı kelimedeki TF-IDF ağırlıklarının çarpımlarının
+        toplamıdır (vektörler birim uzunlukta olduğu için). Yani her ortak kelimenin çarpımı,
+        o kelimenin toplam skora kattığı puandır; en yüksek olanlar "belirleyici kelimelerdir".
+        Nadir kelimeler (IDF yüksek) doğal olarak üstte çıkar.
+        """
+        if model.vectorizer is None or not cleaned:
+            return []
+
+        message_vector = model.vectorizer.transform([cleaned])
+        # Elemanlar tek tek çarpılır; sadece iki vektörde de sıfırdan büyük olan kelimeler kalır
+        shared = message_vector.multiply(model.matrix[index]).tocoo()
+        names = model.vectorizer.get_feature_names_out()
+
+        # Kök yerine vatandaşın okuyabileceği kelime göster: önce SSS'nin anahtar kelimeleri,
+        # sonra SSS sorusu, en son vatandaşın kendi yazdığı kelime
+        faq = model.faqs[index]
+        readable = {}
+        for source in (message, faq["soru"], faq.get("anahtar_kelimeler") or ""):
+            readable.update(display_words(source))
+        # Anahtar kelimeler genelde yalın hâlde yazılır ("fatura"); onlar önceliklidir
+        readable.update(display_words(faq.get("anahtar_kelimeler") or ""))
+
+        pairs = sorted(zip(shared.col, shared.data), key=lambda pair: pair[1], reverse=True)
+        return [
+            {"word": readable.get(names[col], names[col]), "weight": round(float(weight), 4)}
+            for col, weight in pairs[:limit] if weight > 0
+        ]
+
     def rank(self, message):
         """(skor, sss) ikililerinden oluşan, skora göre sıralı liste döndürür."""
         model = self.model  # İşlem boyunca aynı model kullanılsın
@@ -110,7 +147,9 @@ class FAQMatcher:
         """
         En iyi eşleşmeyi döndürür:
             {"faq": sss_kaydı veya None, "score": 0.0-1.0,
-             "found": True/False, "out_of_scope": True/False}
+             "found": True/False, "out_of_scope": True/False,
+             "keywords": [{"word": ..., "weight": ...}],   # eşleşmeyi sağlayan ortak kelimeler
+             "out_of_scope_words": ["elektrik"]}           # eşleşmeyi reddettiren kelimeler
 
         out_of_scope=True: Mesajda belediyenin görev alanı dışındaki bir kelime
         (elektrik, doğalgaz, hastane...) var ve bu kelime eşleşen SSS'de geçmiyor.
@@ -122,18 +161,24 @@ class FAQMatcher:
 
         ranked = self._scores(model, cleaned)
         if not ranked or ranked[0][0] <= 0:
+            readable = display_words(message)
             return {"faq": None, "score": 0.0, "found": False,
-                    "out_of_scope": bool(out_of_scope_words)}
+                    "out_of_scope": bool(out_of_scope_words), "keywords": [],
+                    "out_of_scope_words": sorted(readable.get(w, w) for w in out_of_scope_words)}
 
         best_score, best_index = ranked[0]
         # SSS'nin kendisi bu kelimeyi içeriyorsa (örn. "pasaport") engel yok
-        out_of_scope = bool(out_of_scope_words - model.words[best_index])
+        blocking = out_of_scope_words - model.words[best_index]
+        out_of_scope = bool(blocking)
+        readable = display_words(message)
 
         return {
             "faq": model.faqs[best_index],
             "score": round(best_score, 4),
             "found": best_score >= self.threshold and not out_of_scope,
             "out_of_scope": out_of_scope,
+            "keywords": self._shared_keywords(model, cleaned, best_index, message),
+            "out_of_scope_words": sorted(readable.get(w, w) for w in blocking),
         }
 
     def suggestions(self, message, min_score, limit=3):

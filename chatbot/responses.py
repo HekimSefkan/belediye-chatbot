@@ -24,7 +24,8 @@ THANKS_ANSWER = "Rica ederim! Başka bir konuda yardımcı olabilirsem sormanız
 
 
 def make_reply(reply_type, answer, *, found=False, score=0.0, category=None,
-               department=None, matched_question=None, suggestions=None, offer_ticket=False):
+               department=None, matched_question=None, suggestions=None, offer_ticket=False,
+               explanation=None):
     """
     Tüm cevap türleri için ortak sözlük yapısı.
     Bu sözlük hem /api/chat cevabı olarak döner hem de chat_log tablosuna kaydedilir.
@@ -41,6 +42,60 @@ def make_reply(reply_type, answer, *, found=False, score=0.0, category=None,
         "matched_question": matched_question,
         "suggestions": suggestions or [],
         "offer_ticket": offer_ticket,
+        "explanation": explanation,
+    }
+
+
+def _join_words(words):
+    """["fatura", "ödeme", "su"] -> "fatura, ödeme, su" """
+    return ", ".join(words)
+
+
+def build_explanation(reason, *, score=0.0, threshold=0.0, matched_question=None,
+                      keywords=None, blocked_words=None):
+    """
+    "Bu cevabı neden verdim?" bölümünün içeriği. Sade Türkçe bir özet metni ve
+    arayüzdeki doluluk çubuğu için yüzde değerleri içerir.
+
+    reason: "match"        -> eşleşme bulundu, cevap verildi
+            "below"        -> en yakın soru bulundu ama skor eşiğin altında kaldı
+            "out_of_scope" -> mesajdaki bir kelime belediyenin görev alanı dışında
+            "no_match"     -> mesajdaki hiçbir kelime SSS'lerde geçmiyor
+            "smalltalk"    -> selamlama / teşekkür (hazır cevap)
+    """
+    keywords = keywords or []
+    words = [item["word"] for item in keywords]
+    percent = round(score * 100)
+    threshold_percent = round(threshold * 100)
+
+    if reason == "match":
+        text = f"Sorunuzu '{matched_question}' sorusuyla %{percent} benzer buldum."
+        if words:
+            text += f" Belirleyici kelimeler: {_join_words(words)}."
+    elif reason == "below":
+        text = (f"En yakın soru %{percent} benzerlikti, eşik %{threshold_percent} olduğu için "
+                "cevap vermedim.")
+        if matched_question:
+            text += f" En yakın soru: '{matched_question}'."
+    elif reason == "out_of_scope":
+        text = (f"Mesajınızdaki '{_join_words(blocked_words or [])}' belediyenin görev alanı dışında "
+                "kaldığı için bu soruya cevap vermedim.")
+    elif reason == "no_match":
+        text = "Mesajınızdaki kelimelerin hiçbiri bilgi tabanımdaki sorularda geçmediği için cevap veremedim."
+    else:  # smalltalk
+        text = "Bu bir selamlama ya da teşekkür mesajı olduğu için hazır cevabımı verdim."
+
+    return {
+        "reason": reason,
+        "text": text,
+        "matched_question": matched_question,
+        "score": score,
+        "score_percent": percent,
+        "threshold": threshold,
+        "threshold_percent": threshold_percent,
+        "keywords": keywords,
+        # Çubuk sadece bir benzerlik skoru varsa anlamlıdır
+        "show_bar": reason in ("match", "below", "out_of_scope"),
     }
 
 
@@ -55,19 +110,27 @@ def build_response(message, matcher, routing_threshold, default_department):
 
     # 1) Selamlama ve teşekkür mesajları (SSS araması yapmaya gerek yok)
     if _only_words_from(tokens, GREETING_WORDS):
-        return make_reply("greeting", GREETING_ANSWER, found=True, score=1.0)
+        return make_reply("greeting", GREETING_ANSWER, found=True, score=1.0,
+                          explanation=build_explanation("smalltalk"))
     if _only_words_from(tokens, THANKS_WORDS | GREETING_WORDS):
-        return make_reply("thanks", THANKS_ANSWER, found=True, score=1.0)
+        return make_reply("thanks", THANKS_ANSWER, found=True, score=1.0,
+                          explanation=build_explanation("smalltalk"))
 
     # 2) TF-IDF ile en yakın SSS'yi bul
     match = matcher.find_best_match(message)
     faq = match["faq"]
+    closest = faq["soru"] if faq else None
+    threshold = matcher.threshold
 
     if match["found"]:
         return make_reply(
             "answer", faq["cevap"], found=True, score=match["score"],
             category=faq["kategori"], department=faq["departman"],
             matched_question=faq["soru"],
+            explanation=build_explanation(
+                "match", score=match["score"], threshold=threshold,
+                matched_question=closest, keywords=match["keywords"],
+            ),
         )
 
     # 3) Konu belediyenin görev alanı dışında (elektrik, doğalgaz, sağlık, eğitim...)
@@ -81,6 +144,11 @@ def build_response(message, matcher, routing_threshold, default_department):
         return make_reply(
             "out_of_scope", answer, score=match["score"],
             department=default_department, offer_ticket=True,
+            explanation=build_explanation(
+                "out_of_scope", score=match["score"], threshold=threshold,
+                matched_question=closest, keywords=match["keywords"],
+                blocked_words=match["out_of_scope_words"],
+            ),
         )
 
     # 4) Cevap bulunamadı: en yakın SSS'nin departmanını tahmin et, yoksa genel birime yönlendir
@@ -99,4 +167,9 @@ def build_response(message, matcher, routing_threshold, default_department):
         "not_found", answer, score=match["score"], department=department,
         suggestions=[s["soru"] for s in matcher.suggestions(message, routing_threshold)],
         offer_ticket=True,
+        explanation=build_explanation(
+            "below" if faq is not None else "no_match",
+            score=match["score"], threshold=threshold, matched_question=closest,
+            keywords=match["keywords"],
+        ),
     )

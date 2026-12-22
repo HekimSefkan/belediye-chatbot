@@ -114,5 +114,23 @@ def clean_text(text):
     return " ".join(tokens)
 
 
+def display_words(text):
+    """
+    {kök: ekranda gösterilecek kelime} sözlüğü döndürür.
+
+    Eşleşme kökler üzerinden yapıldığı için ("fatur") vatandaşa kök göstermek anlamsız olur.
+    Bu yardımcı her kökün metindeki gerçek yazılışını (Türkçe karakterleriyle) verir:
+        display_words("Su faturamı nasıl ödeyebilirim?")  ->  {"su": "su", "fatur": "faturamı", "odeye": "ödeyebilirim"}
+    Aynı kök birden fazla kez geçerse ilk yazılış korunur.
+    """
+    words = {}
+    for raw in re.findall(r"[^\W_]+", turkish_lower(text or "")):
+        tokens = normalize_text(raw).split()
+        if len(tokens) != 1 or tokens[0] in STOPWORDS:
+            continue
+        words.setdefault(stem(tokens[0]), raw)
+    return words
+
+
 # Kapsam dışı kelimelerin kök hâlleri (clean_text çıktısıyla karşılaştırabilmek için)
 OUT_OF_SCOPE_STEMS = {stem(word) for word in OUT_OF_SCOPE_WORDS}

@@ -310,6 +310,41 @@ button { font: inherit; cursor: pointer; }
 }
 .msg__note { font-size: 13px; color: var(--color-text-muted); margin: 2px var(--space-1); }
 
+/* "Bu cevabı neden verdim?": varsayılan kapalı, küçük ve sakin bir açılır bölüm */
+.why { margin: var(--space-1) var(--space-1) 0; font-size: 12.5px; color: var(--color-text-muted); }
+.why__summary {
+    display: inline-flex; align-items: center; gap: 6px; padding: 2px 0;
+    color: var(--color-primary-ink); font-weight: 600; cursor: pointer; list-style: none;
+}
+.why__summary::-webkit-details-marker { display: none; }
+.why__summary::before {
+    content: ""; width: 6px; height: 6px; flex-shrink: 0;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg); transition: transform var(--duration-fast) var(--ease-out);
+}
+.why[open] > .why__summary::before { transform: rotate(45deg); }
+.why__summary:hover { text-decoration: underline; }
+.why__body {
+    margin-top: var(--space-2); padding: var(--space-3);
+    background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+}
+.why__text { margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-text); overflow-wrap: anywhere; }
+.why__bar {
+    position: relative; height: 6px; margin-top: var(--space-3);
+    background: var(--color-border); border-radius: var(--radius-full);
+}
+.why__fill {
+    display: block; height: 100%; border-radius: inherit; background: var(--color-primary-ink);
+    transition: width var(--duration-slow) var(--ease-out);
+}
+/* Eşiğin altında kalan (cevap verilmeyen) benzerlik farklı renkte gösterilir */
+.why__fill--miss { background: var(--color-warning); }
+.why__tick {
+    position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px;
+    background: var(--color-text); border-radius: 1px;
+}
+.why__scale { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); font-size: 12px; color: var(--color-text-muted); }
+
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: 2px; }
 .chip {
     border: 1px solid var(--color-primary-ink); background: var(--color-surface); color: var(--color-primary-ink);

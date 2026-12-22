@@ -117,7 +117,8 @@ def test_unrelated_messages_are_below_threshold(matcher, message):
 
 def test_only_stopwords_returns_not_found(matcher):
     result = matcher.find_best_match("ve ile mi nasıl")
-    assert result == {"faq": None, "score": 0.0, "found": False, "out_of_scope": False}
+    assert result == {"faq": None, "score": 0.0, "found": False, "out_of_scope": False,
+                      "keywords": [], "out_of_scope_words": []}
 
 
 @pytest.mark.parametrize("message", [

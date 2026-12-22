@@ -4,6 +4,7 @@
    Görevleri:
    - Sağ alttaki balona tıklanınca sohbet penceresini açıp kapatmak
    - Kullanıcının mesajını /api/chat adresine gönderip cevabı göstermek
+   - Her cevabın altında, varsayılan KAPALI "Bu cevabı neden verdim?" açıklamasını göstermek
    - Cevap bulunamazsa önerileri ve "talep oluştur" seçeneğini sunmak
    - Talep formunu gösterip /api/talep adresine göndermek
 
@@ -178,6 +179,49 @@
         };
     }
 
+    /**
+     * "Bu cevabı neden verdim?" bölümü. Native <details> elemanı kullanılır: varsayılan kapalıdır,
+     * klavye ve ekran okuyucuyla ek kod gerektirmeden çalışır.
+     * info: /api/chat cevabındaki "explanation" alanı. Tüm metinler textContent ile yazılır (XSS önlemi).
+     */
+    function buildExplanation(info) {
+        const details = el("details", "why");
+        details.appendChild(el("summary", "why__summary", "Bu cevabı neden verdim?"));
+
+        const body = el("div", "why__body");
+        body.appendChild(el("p", "why__text", info.text));
+
+        let fill = null;
+        if (info.show_bar) {
+            // İnce doluluk çubuğu: dolu kısım benzerlik skoru, dikey çizgi cevap verme eşiği
+            const bar = el("div", "why__bar");
+            bar.setAttribute("role", "img");
+            bar.setAttribute(
+                "aria-label",
+                "Benzerlik yüzde " + info.score_percent + ", cevap verme eşiği yüzde " + info.threshold_percent
+            );
+            fill = el("span", "why__fill" + (info.reason === "match" ? "" : " why__fill--miss"));
+            fill.style.width = "0%";
+            const tick = el("span", "why__tick");
+            tick.style.left = info.threshold_percent + "%";
+            bar.append(fill, tick);
+            body.appendChild(bar);
+
+            const scale = el("div", "why__scale");
+            scale.setAttribute("aria-hidden", "true");
+            scale.append(el("span", null, "Benzerlik %" + info.score_percent), el("span", null, "Eşik %" + info.threshold_percent));
+            body.appendChild(scale);
+        }
+        details.appendChild(body);
+
+        details.addEventListener("toggle", function () {
+            // Çubuk her açılışta soldan dolar; kapalıyken sıfırlanır
+            if (fill) fill.style.width = details.open ? info.score_percent + "%" : "0%";
+            if (details.open) scrollToBottom();
+        });
+        return details;
+    }
+
     function setBusy(state) {
         busy = state;
         sendBtn.disabled = state;
@@ -276,6 +320,11 @@
     /** /api/chat cevabını türüne göre ekrana yazar. */
     function renderBotReply(data, userText) {
         const bubble = addMessage("bot", data.answer);
+
+        // Açıklama, cevap baloncuğuyla aynı satırda (balonun hemen altında) durur
+        if (data.explanation) {
+            bubble.parentNode.appendChild(buildExplanation(data.explanation));
+        }
 
         // Selamlama cevabı "aşağıdaki konulardan birini seçin" dediği için konuları göster
         if (data.type === "greeting") {
