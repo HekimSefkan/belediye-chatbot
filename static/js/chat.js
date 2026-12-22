@@ -35,6 +35,10 @@
     // Sunucudaki sınırlarla aynı (routes/api_routes.py -> FIELD_LIMITS)
     const MAX_SUBJECT_LENGTH = 150;
 
+    // Cevap bu süreden uzun sürerse "yazıyor" noktalarının altına iskelet (skeleton) bloğu eklenir.
+    // Hızlı cevaplarda iskelet hiç görünmez; yanıp sönmeyi önler.
+    const SKELETON_DELAY_MS = 500;
+
     // =================================================================
     // Yardımcı fonksiyonlar
     // =================================================================
@@ -139,7 +143,18 @@
         scrollToBottom();
     }
 
-    /** "Yazıyor..." göstergesini ekler; kaldırmak için dönen elemanın remove() metodu çağrılır. */
+    /** Gri, parlayan satırlardan oluşan iskelet (skeleton) bloğu. Dekoratiftir, ekran okuyucudan gizlenir. */
+    function buildSkeleton(extraClass) {
+        const block = el("div", "msg__bubble skeleton" + (extraClass ? " " + extraClass : ""));
+        block.setAttribute("aria-hidden", "true");
+        block.append(el("span", "skeleton__line"), el("span", "skeleton__line"), el("span", "skeleton__line"));
+        return block;
+    }
+
+    /**
+     * "Yazıyor..." göstergesini (üç nokta) ekler. Cevap gecikirse altına iskelet bloğu da gelir.
+     * Kaldırmak için dönen nesnenin remove() metodu çağrılır.
+     */
     function showTyping() {
         const row = el("div", "msg msg--bot");
         const bubble = el("div", "msg__bubble typing");
@@ -149,7 +164,18 @@
         row.appendChild(bubble);
         messagesEl.appendChild(row);
         scrollToBottom();
-        return row;
+
+        const timer = setTimeout(function () {
+            row.appendChild(buildSkeleton("skeleton--reply"));
+            scrollToBottom();
+        }, SKELETON_DELAY_MS);
+
+        return {
+            remove: function () {
+                clearTimeout(timer);
+                row.remove();
+            },
+        };
     }
 
     function setBusy(state) {
@@ -183,8 +209,19 @@
         // butonlar yine doğru sırada (karşılama mesajının altında) görünür.
         const row = el("div", "msg msg--bot");
         messagesEl.appendChild(row);
+
+        // Kategoriler henüz önbellekte değilse düğme biçiminde yer tutucular gösterilir
+        let placeholder = null;
+        if (quickData === null) {
+            placeholder = el("div", "skeleton-chips");
+            placeholder.setAttribute("aria-hidden", "true");
+            for (let i = 0; i < 4; i += 1) placeholder.appendChild(el("span", "skeleton__line skeleton-chip"));
+            row.appendChild(placeholder);
+        }
+
         try {
             const groups = await loadQuickData();
+            if (placeholder) placeholder.remove();
             addChips(groups.map(function (group) {
                 return {
                     label: group.kategori,
@@ -192,6 +229,7 @@
                 };
             }), row);
         } catch (error) {
+            if (placeholder) placeholder.remove();
             row.appendChild(el("p", "msg__note", "Hızlı sorular şu anda yüklenemedi, sorunuzu yazarak sorabilirsiniz."));
         }
     }
@@ -353,12 +391,22 @@
         }
 
         let departmentList;
+        let loading = null;
+        if (departments === null) {
+            // Birim listesi ilk kez yükleniyor: form yerine iskelet bloğu göster
+            loading = el("div", "msg msg--bot");
+            loading.appendChild(buildSkeleton());
+            messagesEl.appendChild(loading);
+            scrollToBottom();
+        }
         try {
             departmentList = await loadDepartments();
         } catch (error) {
+            if (loading) loading.remove();
             addMessage("bot", "Talep formu şu anda açılamadı. Lütfen daha sonra tekrar deneyin.");
             return;
         }
+        if (loading) loading.remove();
 
         formCounter += 1;
         const prefix = "tf" + formCounter + "-";

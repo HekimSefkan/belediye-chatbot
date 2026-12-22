@@ -345,10 +345,11 @@ belediye-chatbot/
 │   └── admin_routes.py     # Admin paneli
 ├── templates/              # Jinja2 HTML şablonları (index.html + admin/)
 ├── static/
-│   ├── css/                # style.css (vatandaş), admin.css (panel)
-│   └── js/                 # chat.js, admin_charts.js, chart.umd.min.js (yerel Chart.js)
+│   ├── css/                # tokens.css (tasarım değişkenleri, açık/koyu tema), style.css (vatandaş), admin.css (panel)
+│   └── js/                 # chat.js, theme.js (tema düğmesi), admin_charts.js, chart.umd.min.js (yerel Chart.js)
 ├── scripts/
-│   └── dogruluk_olcumu.py  # Doğruluk ölçümü
+│   ├── dogruluk_olcumu.py  # Doğruluk ölçümü
+│   └── kontrast_kontrol.py # Açık/koyu tema WCAG kontrast oranlarını hesaplar
 ├── tests/                  # pytest testleri
 └── docs/                   # Mimari, veritabanı, kılavuz, test, rapor, sunum, savunma belgeleri
 ```

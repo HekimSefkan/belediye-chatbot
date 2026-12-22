@@ -1,10 +1,15 @@
+{% from '_icons.html' import theme_toggle -%}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <title>{% block title %}Yönetim Paneli{% endblock %} | Belediye Chatbot Admin</title>
     {% include '_favicon.html' %}
+    <!-- Tema, sayfa çizilmeden önce uygulanır (açılışta renk titremesi olmasın) -->
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
 </head>
 <body class="admin">
@@ -39,6 +44,7 @@
 
     <!-- Sayfa içeriği -->
     <main class="admin-main">
+        <div class="admin-topbar">{{ theme_toggle() }}</div>
         {% if default_password_in_use %}
         <div class="flash flash--warning" role="note">
             Varsayılan demo şifresi (<code>admin123</code>) kullanılıyor. Gerçek kullanımda

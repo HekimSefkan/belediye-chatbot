@@ -180,6 +180,12 @@ def fetch_quick_questions(conn, per_category=4):
     return [{"kategori": name, "sorular": items} for name, items in grouped.items()]
 
 
+def fetch_category_counts(conn):
+    """Her kategorideki toplam soru sayısı: {"Zabıta": 7, ...} (ana sayfa kartlarında gösterilir)."""
+    rows = conn.execute("SELECT kategori, COUNT(*) AS adet FROM faq GROUP BY kategori").fetchall()
+    return {row["kategori"]: row["adet"] for row in rows}
+
+
 def fetch_categories(conn):
     """SSS tablosundaki kategori isimlerinin listesi (tekrarsız, veri setindeki sırayla)."""
     rows = conn.execute(

@@ -11,24 +11,29 @@
 
 <!-- Özet kartları -->
 <section class="stat-grid">
+    <!-- Her kart: büyük rakam + küçük etiket + alt açıklama -->
     <div class="stat-card">
-        <span class="stat-label">Toplam soru</span>
         <strong class="stat-value">{{ total_messages }}</strong>
+        <span class="stat-label">Toplam soru</span>
         <span class="stat-sub">{{ answered }} tanesi cevaplandı</span>
     </div>
-    <div class="stat-card {{ 'stat-card--warn' if unanswered_rate > 30 }}">
-        <span class="stat-label">Cevaplanamayan oranı</span>
+    <div class="stat-card {{ 'stat-card--warn' if unanswered_rate > 30 else 'stat-card--accent' }}">
         <strong class="stat-value">%{{ unanswered_rate }}</strong>
+        <span class="stat-label">Cevaplanamayan oranı</span>
         <span class="stat-sub">{{ unanswered }} soru cevapsız kaldı</span>
     </div>
     <div class="stat-card">
-        <span class="stat-label">Talep / şikayet</span>
         <strong class="stat-value">{{ ticket_total }}</strong>
-        <span class="stat-sub">{{ ticket_counts['Beklemede'] }} beklemede · {{ ticket_counts['İşlemde'] }} işlemde · {{ ticket_counts['Tamamlandı'] }} tamamlandı</span>
+        <span class="stat-label">Talep / şikayet</span>
+        <span class="stat-badges">
+            <span class="badge badge--waiting">{{ ticket_counts['Beklemede'] }} Beklemede</span>
+            <span class="badge badge--progress">{{ ticket_counts['İşlemde'] }} İşlemde</span>
+            <span class="badge badge--done">{{ ticket_counts['Tamamlandı'] }} Tamamlandı</span>
+        </span>
     </div>
-    <div class="stat-card">
-        <span class="stat-label">SSS kaydı</span>
+    <div class="stat-card stat-card--success">
         <strong class="stat-value">{{ faq_count }}</strong>
+        <span class="stat-label">SSS kaydı</span>
         <span class="stat-sub"><a href="{{ url_for('admin.faq_list') }}">SSS'leri yönet →</a></span>
     </div>
 </section>

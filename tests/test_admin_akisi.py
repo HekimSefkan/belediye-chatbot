@@ -137,8 +137,9 @@ def test_admin_full_walkthrough(client):
     }, follow_redirects=True)
     assert "talep bulunamadı" in page(response)
 
-    # İstatistik kartı talebi "tamamlandı" olarak sayıyor
-    assert "1 tamamlandı" in page(client.get("/admin/istatistik"))
+    # İstatistik kartı talebi "Tamamlandı" rozetinde sayıyor (rozet: sayı + durum adı)
+    html = page(client.get("/admin/istatistik"))
+    assert re.search(r'badge--done">\s*1 Tamamlandı\s*<', html)
 
     # --- 9) Sohbet geçmişi: cevaplanamayanlar filtresi ---
     html = page(client.get("/admin/sohbet-gecmisi", query_string={"filtre": "cevapsiz"}))

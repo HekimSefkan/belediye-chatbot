@@ -5,7 +5,7 @@ Sohbet widget'ı ve "Hızlı Sorular" listesi bu sayfada yer alır.
 
 from flask import Blueprint, render_template
 
-from database.db import fetch_quick_questions, get_db
+from database.db import fetch_category_counts, fetch_quick_questions, get_db
 
 chat_bp = Blueprint("chat", __name__)
 
@@ -18,5 +18,7 @@ def index():
     return render_template(
         "index.html",
         quick_questions=quick_questions,
+        # Kartta "7 soru" gibi gerçek toplam gösterilir (listede yalnızca ilk 4 soru görünür)
+        category_counts=fetch_category_counts(get_db()),
         faq_count=faq_count,
     )

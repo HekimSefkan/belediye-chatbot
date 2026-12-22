@@ -1,0 +1,86 @@
+{# =====================================================================
+   Satır içi SVG ikonlar (dış kaynak yok). Hepsi 24x24, currentColor çizgili.
+   Kullanım:  {% from '_icons.html' import icon %}  ...  {{ icon('damla') }}
+   Dekoratif oldukları için aria-hidden="true" taşırlar; anlam metinle verilir.
+   ===================================================================== #}
+
+{% macro icon(name) -%}
+<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name == 'damla' %}
+    <path d="M12 3.2c3.4 4.1 6 7.2 6 10.6a6 6 0 0 1-12 0c0-3.4 2.6-6.5 6-10.6z"/>
+    <path d="M9.4 14.4a2.9 2.9 0 0 0 2.3 2.5"/>
+{%- elif name == 'bina' %}
+    <path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h7A1.5 1.5 0 0 1 15 4.5V21"/>
+    <path d="M15 9.5h3.5A1.5 1.5 0 0 1 20 11v10"/>
+    <path d="M3 21h18"/>
+    <path d="M8.5 7h3M8.5 11h3M8.5 15h3"/>
+{%- elif name == 'cop' %}
+    <path d="M4 6.5h16"/>
+    <path d="M9.5 6.5v-2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2"/>
+    <path d="M6 6.5l.9 12.6A2 2 0 0 0 8.9 21h6.2a2 2 0 0 0 2-1.9L18 6.5"/>
+    <path d="M10 10.5v6M14 10.5v6"/>
+{%- elif name == 'agac' %}
+    <path d="M12 21v-6.2"/>
+    <path d="M12 14.8c-3.6 0-6-2.3-6-5.2 0-1.4.6-2.6 1.6-3.4C7.5 4.4 9.3 3 12 3s4.5 1.4 4.4 3.2c1 .8 1.6 2 1.6 3.4 0 2.9-2.4 5.2-6 5.2z"/>
+    <path d="M12 12l2.2-2.2"/>
+{%- elif name == 'yuzuk' %}
+    <circle cx="12" cy="16" r="5"/>
+    <path d="M9 4h6l2 2.6-5 3.6-5-3.6z"/>
+    <path d="M7 6.6h10"/>
+{%- elif name == 'makbuz' %}
+    <path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/>
+    <path d="M9 8h6M9 12h6M9 16h3"/>
+{%- elif name == 'otobus' %}
+    <rect x="5" y="3" width="14" height="15" rx="3"/>
+    <path d="M5 11h14M9 6.5h6"/>
+    <path d="M8.5 14.6h.01M15.5 14.6h.01" stroke-width="2.4"/>
+    <path d="M7.5 18v2.5M16.5 18v2.5"/>
+{%- elif name == 'maske' %}
+    <path d="M4 5.5c2.7 1.3 5.5 1.3 8.2 0v6.3a4.1 4.1 0 0 1-8.2 0z"/>
+    <path d="M6.6 9.2h.01M9.6 9.2h.01" stroke-width="2.2"/>
+    <path d="M6.4 12.4c1 .9 2.4.9 3.4 0"/>
+    <path d="M14.2 8.2c2.2.9 4.5.9 6.3 0v5.5a3.8 3.8 0 0 1-6.3 2.8"/>
+    <path d="M16.8 12.2h.01M19 12.2h.01" stroke-width="2.2"/>
+{%- elif name == 'sunucu' %}
+    <rect x="3.5" y="4" width="17" height="6.5" rx="2"/>
+    <rect x="3.5" y="13.5" width="17" height="6.5" rx="2"/>
+    <path d="M7.5 7.25h.01M7.5 16.75h.01" stroke-width="2.4"/>
+    <path d="M12 7.25h5.5M12 16.75h5.5"/>
+{%- elif name == 'kalkan' %}
+    <path d="M12 3l7.5 2.8v5.6c0 4.6-3.1 8.1-7.5 9.6-4.4-1.5-7.5-5-7.5-9.6V5.8z"/>
+    <path d="M8.8 12l2.2 2.2 4.2-4.4"/>
+{%- elif name == 'gunes' %}
+    <circle cx="12" cy="12" r="4"/>
+    <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>
+{%- elif name == 'ay' %}
+    <path d="M20 14.6A8.5 8.5 0 0 1 9.4 4a8.5 8.5 0 1 0 10.6 10.6z"/>
+{%- else %}
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1.1.9-1.1 1.7"/>
+    <path d="M12 17h.01" stroke-width="2.4"/>
+{%- endif %}
+</svg>
+{%- endmacro %}
+
+{# Kategori adına göre ikon seçimi; yönetici yeni kategori eklerse genel (soru işareti) ikon görünür #}
+{% set category_icons = {
+    'Su ve Kanalizasyon': 'damla',
+    'İmar ve Şehircilik': 'bina',
+    'Zabıta': 'kalkan',
+    'Temizlik İşleri': 'cop',
+    'Park ve Bahçeler': 'agac',
+    'Evlilik/Nikah İşlemleri': 'yuzuk',
+    'Emlak/Vergi': 'makbuz',
+    'Ulaşım': 'otobus',
+    'Kültür ve Sosyal İşler': 'maske',
+    'Bilgi İşlem/BİMER': 'sunucu',
+} %}
+
+{# Tema düğmesi: iki ikon da bulunur, CSS temaya göre birini gösterir. Etiketi theme.js günceller. #}
+{% macro theme_toggle() -%}
+<button type="button" class="theme-toggle" data-theme-toggle aria-label="Koyu temaya geç" title="Koyu temaya geç">
+    <span class="theme-toggle__moon">{{ icon('ay') }}</span>
+    <span class="theme-toggle__sun">{{ icon('gunes') }}</span>
+</button>
+{%- endmacro %}

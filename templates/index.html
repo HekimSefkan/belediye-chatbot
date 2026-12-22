@@ -1,10 +1,15 @@
+{% from '_icons.html' import icon, theme_toggle, category_icons -%}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <title>Belediye Chatbot | Belediye Vatandaş Hizmetleri Chatbotu (Demo)</title>
     {% include '_favicon.html' %}
+    <!-- Tema, sayfa çizilmeden önce uygulanır (açılışta renk titremesi olmasın) -->
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -23,6 +28,7 @@
             <a href="#hizli-sorular">Hızlı Sorular</a>
             <a href="#nasil-calisir">Nasıl Çalışır?</a>
             <button type="button" class="link-button" data-open-ticket>Talep / Şikayet</button>
+            {{ theme_toggle() }}
         </nav>
     </div>
 </header>
@@ -30,7 +36,7 @@
 <main>
     <!-- ============ KARŞILAMA ALANI ============ -->
     <section class="hero">
-        <div class="container hero-inner">
+        <div class="container">
             <div class="hero-text">
                 <p class="eyebrow">7/24 çevrim içi yardım</p>
                 <h1>Sorunuzu yazın, sizi doğru birime ulaştıralım.</h1>
@@ -49,20 +55,18 @@
                     <li><strong>Anında</strong> yanıt</li>
                 </ul>
             </div>
+        </div>
 
-            <!-- Tarihi kentlerin taş kemerlerini anımsatan dekoratif çizim -->
-            <div class="hero-art" aria-hidden="true">
-                <svg viewBox="0 0 320 260" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="0" y="40" width="320" height="220" rx="18" class="art-wall"/>
-                    <path d="M30 250 V140 a45 45 0 0 1 90 0 V250 Z" class="art-arch"/>
-                    <path d="M130 250 V110 a30 30 0 0 1 60 0 V250 Z" class="art-arch art-arch--tall"/>
-                    <path d="M200 250 V140 a45 45 0 0 1 90 0 V250 Z" class="art-arch"/>
-                    <circle cx="160" cy="70" r="10" class="art-dot"/>
-                    <rect x="20" y="226" width="280" height="6" rx="3" class="art-line"/>
-                </svg>
-                <div class="hero-bubble hero-bubble--user">Çöpler hangi günler toplanıyor?</div>
-                <div class="hero-bubble hero-bubble--bot">Merkez mahallelerde her gün akşam saatlerinde…</div>
-            </div>
+        <!-- Tarihi kentlerin taş kemerlerini anımsatan dekoratif çizim (arka planda, silik) -->
+        <div class="hero-art" aria-hidden="true">
+            <svg viewBox="0 0 320 260" xmlns="http://www.w3.org/2000/svg">
+                <rect x="0" y="40" width="320" height="220" rx="18" class="art-wall"/>
+                <path d="M30 250 V140 a45 45 0 0 1 90 0 V250 Z" class="art-arch"/>
+                <path d="M130 250 V110 a30 30 0 0 1 60 0 V250 Z" class="art-arch art-arch--tall"/>
+                <path d="M200 250 V140 a45 45 0 0 1 90 0 V250 Z" class="art-arch"/>
+                <circle cx="160" cy="70" r="10" class="art-dot"/>
+                <rect x="20" y="226" width="280" height="6" rx="3" class="art-line"/>
+            </svg>
         </div>
     </section>
 
@@ -76,11 +80,15 @@
 
             <div class="category-grid">
                 {% for group in quick_questions %}
-                <article class="category-card">
-                    <h3>
-                        <span class="category-index">{{ '%02d' % loop.index }}</span>
-                        {{ group.kategori }}
-                    </h3>
+                {% set total = category_counts.get(group.kategori, group.sorular|length) %}
+                <article class="category-card" aria-labelledby="kategori-{{ loop.index }}">
+                    <header class="category-card__head">
+                        <span class="category-icon">{{ icon(category_icons.get(group.kategori, 'genel')) }}</span>
+                        <div>
+                            <h3 id="kategori-{{ loop.index }}">{{ group.kategori }}</h3>
+                            <p class="category-count">{{ total }} soru</p>
+                        </div>
+                    </header>
                     <ul>
                         {% for question in group.sorular %}
                         <li>

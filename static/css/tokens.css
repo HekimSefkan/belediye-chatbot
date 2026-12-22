@@ -1,0 +1,211 @@
+/* =====================================================================
+   TASARIM SİSTEMİ: ortak değişkenler (vatandaş arayüzü + admin paneli)
+
+   Palet: koyu teal ana renk, toprak (terracotta) tonlu vurgu, kırık beyaz yüzeyler.
+   Tema seçimi <html data-theme="light|dark"> ile yapılır (bkz. static/js/theme.js).
+   Her iki temada da metin/arka plan ikilileri WCAG AA (en az 4.5:1) kontrast oranını
+   karşılar; hesaplanan oranlar README'de değil, scripts/kontrast_kontrol.py çıktısındadır.
+
+   Kural: style.css ve admin.css içinde sabit renk kodu yazılmaz, yalnızca bu değişkenler kullanılır.
+   ===================================================================== */
+
+:root {
+    /* ---------- Tipografi (sistem yazı tipi yığını, dış kaynak yok) ---------- */
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --text-xs: 0.75rem;     /* 12px: küçük notlar */
+    --text-sm: 0.875rem;    /* 14px: yardımcı metin, etiketler */
+    --text-base: 1rem;      /* 16px: gövde */
+    --text-lg: 1.125rem;    /* 18px: öne çıkan metin, kart başlığı */
+    --text-xl: 1.5rem;      /* 24px: bölüm alt başlığı */
+    --text-2xl: 1.875rem;   /* 30px: bölüm başlığı */
+    --text-3xl: clamp(1.875rem, 4.6vw, 2.875rem);  /* sayfa başlığı (hero) */
+    --leading-body: 1.5;
+    --leading-tight: 1.2;
+
+    /* ---------- Aralık ölçeği (4px tabanlı, 6 kademe) ---------- */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;   /* daha büyük boşluklar için: calc(var(--space-6) * 2) = 64px */
+
+    /* ---------- Köşe yarıçapı (3 kademe + tam yuvarlak) ---------- */
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 22px;
+    --radius-full: 999px;
+
+    /* ---------- Geçişler ---------- */
+    --duration-fast: 120ms;
+    --duration-message: 140ms;   /* yeni mesajın kayma animasyonu */
+    --duration-base: 220ms;
+    --duration-slow: 320ms;
+    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* =====================================================================
+   AÇIK TEMA (varsayılan)
+   ===================================================================== */
+:root,
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    --color-bg: #f6f2ea;
+    --color-surface: #fdfbf7;
+    --color-surface-2: #efe9dc;
+    --color-border: #ddd4c3;            /* dekoratif ayırıcı çizgiler */
+    --color-border-strong: #857a68;     /* form alanı kenarlığı (en az 3:1) */
+
+    --color-text: #26211c;
+    --color-text-muted: #5f564b;
+
+    --color-primary: #0b5559;           /* koyu teal */
+    --color-primary-hover: #083d40;
+    --color-on-primary: #ffffff;
+    --color-on-primary-muted: #d3e6e4;
+    --color-primary-ink: #0b5559;       /* yüzey üzerinde metin / bağlantı olarak teal */
+    --color-primary-soft: #dcebe8;
+
+    --color-accent: #a65a2e;            /* toprak tonu (terracotta) */
+    --color-accent-hover: #8a4723;
+    --color-on-accent: #ffffff;
+    --color-accent-ink: #7d3f1a;        /* açık vurgu zemininde metin */
+    --color-accent-soft: #f4e3d4;
+
+    --color-success: #1d6a40;
+    --color-success-soft: #e0f1e6;
+    --color-warning: #8a5a08;
+    --color-warning-soft: #fbeccd;
+    --color-error: #b3261e;
+    --color-error-soft: #fbe7e4;
+    --color-info: #1d4f99;
+    --color-info-soft: #e3ecfa;
+
+    --color-focus: #0b5559;             /* odak halkası */
+    --color-online: #7ee2a8;            /* "çevrim içi" noktası */
+
+    /* Koyu yüzeyler: yönetim menüsü ve alt bilgi */
+    --color-chrome: #1d2928;
+    --color-chrome-text: #dde6e3;
+    --color-chrome-muted: #a9b9b5;
+    --color-chrome-hover: rgba(255, 255, 255, 0.08);
+    --color-focus-on-chrome: #f0c9a8;
+
+    /* Grafik renkleri (admin_charts.js getComputedStyle ile okur) */
+    --chart-1: #0b5559;
+    --chart-2: #a65a2e;
+    --chart-grid: #e3dccd;
+
+    --shadow-sm: 0 1px 2px rgba(38, 33, 28, 0.08), 0 1px 1px rgba(38, 33, 28, 0.04);
+    --shadow-md: 0 6px 16px rgba(38, 33, 28, 0.10), 0 2px 4px rgba(38, 33, 28, 0.05);
+    --shadow-lg: 0 24px 56px rgba(38, 33, 28, 0.22), 0 6px 16px rgba(38, 33, 28, 0.08);
+}
+
+/* =====================================================================
+   KOYU TEMA
+   JavaScript çalışmıyorsa sistem tercihi (prefers-color-scheme) doğrudan CSS ile uygulanır;
+   çalışıyorsa theme.js html'e data-theme yazar ve aşağıdaki iki blok aynı değerleri taşır.
+   ===================================================================== */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-bg: #0f1515;
+    --color-surface: #172020;
+    --color-surface-2: #212d2c;
+    --color-border: #2f3e3c;
+    --color-border-strong: #70857f;
+
+    --color-text: #ece7de;
+    --color-text-muted: #aab6b1;
+
+    --color-primary: #136e73;
+    --color-primary-hover: #1a7c82;
+    --color-on-primary: #ffffff;
+    --color-on-primary-muted: #d3e6e4;
+    --color-primary-ink: #72d1d0;
+    --color-primary-soft: #1a3a3b;
+
+    --color-accent: #e29a68;
+    --color-accent-hover: #eaaa7f;
+    --color-on-accent: #1d1108;
+    --color-accent-ink: #f1b78f;
+    --color-accent-soft: #3a2a1f;
+
+    --color-success: #66d19a;
+    --color-success-soft: #173324;
+    --color-warning: #eab34e;
+    --color-warning-soft: #3a2d12;
+    --color-error: #ff9b92;
+    --color-error-soft: #402120;
+    --color-info: #94b9f4;
+    --color-info-soft: #1b2b48;
+
+    --color-focus: #72d1d0;
+    --color-online: #7ee2a8;
+
+    --color-chrome: #0a0f0f;
+    --color-chrome-text: #dde6e3;
+    --color-chrome-muted: #a0b0ab;
+    --color-chrome-hover: rgba(255, 255, 255, 0.08);
+    --color-focus-on-chrome: #72d1d0;
+
+    --chart-1: #4fb8ba;
+    --chart-2: #e29a68;
+    --chart-grid: #2a3837;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.40), 0 1px 1px rgba(0, 0, 0, 0.24);
+    --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.42), 0 2px 4px rgba(0, 0, 0, 0.26);
+    --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        color-scheme: dark;
+
+        --color-bg: #0f1515;
+        --color-surface: #172020;
+        --color-surface-2: #212d2c;
+        --color-border: #2f3e3c;
+        --color-border-strong: #70857f;
+
+        --color-text: #ece7de;
+        --color-text-muted: #aab6b1;
+
+        --color-primary: #136e73;
+        --color-primary-hover: #1a7c82;
+        --color-on-primary: #ffffff;
+        --color-on-primary-muted: #d3e6e4;
+        --color-primary-ink: #72d1d0;
+        --color-primary-soft: #1a3a3b;
+
+        --color-accent: #e29a68;
+        --color-accent-hover: #eaaa7f;
+        --color-on-accent: #1d1108;
+        --color-accent-ink: #f1b78f;
+        --color-accent-soft: #3a2a1f;
+
+        --color-success: #66d19a;
+        --color-success-soft: #173324;
+        --color-warning: #eab34e;
+        --color-warning-soft: #3a2d12;
+        --color-error: #ff9b92;
+        --color-error-soft: #402120;
+        --color-info: #94b9f4;
+        --color-info-soft: #1b2b48;
+
+        --color-focus: #72d1d0;
+
+        --color-chrome: #0a0f0f;
+        --color-chrome-muted: #a0b0ab;
+        --color-focus-on-chrome: #72d1d0;
+
+        --chart-1: #4fb8ba;
+        --chart-2: #e29a68;
+        --chart-grid: #2a3837;
+
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.40), 0 1px 1px rgba(0, 0, 0, 0.24);
+        --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.42), 0 2px 4px rgba(0, 0, 0, 0.26);
+        --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.3);
+    }
+}
