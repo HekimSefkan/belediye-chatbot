@@ -142,14 +142,23 @@ Vatandaşın oyları iki yerde görünür: **memnuniyet oranı kartı** ve **olu
 
 **Ekranda:** “Canlı Demo” başlığı (tarayıcıya geç)
 
-**Demo akışı (3–4 dakika):**
-1. Balona tıkla → `çöpler hangi gün toplanıyor` → cevap ve birim bilgisi
-2. `faturami nerden oderim` → *“Türkçe karakter kullanmasam da anlıyor”*
-3. `elektrik faturamı nasıl öderim` → *“Kapsam dışı konuları tanıyor, su faturası cevabı vermiyor”*
-4. `sokak lambası yanmıyor` → cevap yok → **Evet, talep oluştur** → formu doldur → talep numarası
-5. Admin sekmesi → giriş → **İstatistikler** (grafikler) → **Talepler** (durumu *İşlemde* yap)
-6. İstatistikler → “sokak lambası yanmıyor” → **SSS olarak ekle** → kaydet → sohbette aynı soruyu tekrar sor → **artık cevap veriyor**
-7. (Zaman kalırsa) tarayıcıyı daraltarak mobil görünümü göster
+**Demo akışı (12 adım, 3–4 dakika).** Her adımda ne yazılacağı ve ne görüleceği:
+[docs/test_senaryolari.md → “3. Demo akışı”](test_senaryolari.md#3-demo-akışı-12-adım-4-dakika). Özeti:
+
+1. Balona tıkla → karşılama ve konu butonları
+2. `çöpler hangi gün toplanıyor` → cevap ve ilgili birim
+3. **“Bu cevabı neden verdim?”** → %57 benzerlik, belirleyici kelimeler, eşik çubuğu
+4. 👍 → *“Teşekkürler”*
+5. `faturami nerden oderim` → *“Türkçe karakter kullanmasam da anlıyor”*
+6. `elektrik faturamı nasıl öderim` → *“Kapsam dışı konuları tanıyor, su faturası cevabı vermiyor”*
+7. `sokak lambası yanmıyor` → cevap yok; açıklamada *“%26, eşik %35”*; 👎 ver
+8. **Evet, talep oluştur** → boş gönder (hatalar) → doldur → talep numarası
+9. **Ay düğmesi** → koyu tema; sayfayı yenile → seçim korunuyor
+10. Admin sekmesi → giriş → **İstatistikler**: 5 kart, **memnuniyet oranı**, 3 grafik
+11. Sayfa sonu → **olumsuz oy alan cevaplar** tablosunda az önceki 👎
+12. **SSS olarak ekle** → kaydet → sohbette aynı soruyu sor → **artık cevap veriyor**
+
+(Zaman kalırsa tarayıcıyı daraltarak mobil görünümü göster.)
 
 **Konuşma notu:**
 > “Şimdi sistemi canlı göstereyim…” *(Her adımda ne olduğunu kısaca söyle. Bir şey ters giderse sakin kal: “Bu da sınırlılıklardan birine iyi bir örnek” diyebilirsin.)*

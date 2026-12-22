@@ -13,7 +13,7 @@ Teslimden önce maddeleri sırayla uygula ve kutuları işaretle (`[ ]` → `[x]
 - [ ] **5. Admin girişi çalışıyor:** http://127.0.0.1:5000/admin → `admin` / `admin123` → İstatistikler sayfası ve grafikler açılıyor (varsayılan şifre uyarısı normaldir).
 - [ ] **5a. Tema düğmesi:** Ana sayfada ve admin panelinde sağ üstteki ay/güneş düğmesi açık ↔ koyu temayı değiştiriyor; sayfa yenilenince seçim korunuyor.
 
-## Demo provası ([sunum taslağı](sunum_taslagi.md), Slayt 8)
+## Demo provası ([12 adımlık demo akışı](test_senaryolari.md#3-demo-akışı-12-adım-4-dakika) · [sunum taslağı](sunum_taslagi.md), Slayt 8)
 
 - [ ] **6. Sohbet:** `çöpler hangi gün toplanıyor` → cevap ve ilgili birim; `faturami nerden oderim` → su faturası cevabı.
 - [ ] **7. Kapsam dışı ve cevapsız soru:** `elektrik faturamı nasıl öderim` → *“hizmet alanı dışında”*; `sokak lambası yanmıyor` → Beyaz Masa + **Evet, talep oluştur**.

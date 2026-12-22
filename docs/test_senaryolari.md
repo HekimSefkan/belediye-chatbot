@@ -2,12 +2,13 @@
 
 > Bu proje bir staj çalışmasıdır. İçerdiği tüm veriler kurgusal demo verisidir, kurumun resmi verisi değildir.
 
-Bu belge dört bölümden oluşur:
+Bu belge beş bölümden oluşur:
 
 1. **Otomatik testler (pytest):** Kod değiştiğinde tek tıkla tekrar çalıştırılabilir.
 2. **Doğruluk ölçümü:** Chatbotun farklı ifade edilmiş sorulardaki başarısı.
-3. **Uçtan uca manuel senaryolar:** Sunum/demo sırasında tarayıcıda uygulanacak adımlar.
-4. **Kurulum ve çalıştırma testleri:** `.bat` dosyalarının doğrulanması.
+3. **Demo akışı:** Sunumda adım adım izlenecek 12 adımlık senaryo.
+4. **Uçtan uca manuel senaryolar:** Tarayıcıda tek tek denenen durumlar ve sonuçları.
+5. **Kurulum ve çalıştırma testleri:** `.bat` dosyalarının doğrulanması.
 
 ---
 
@@ -179,7 +180,37 @@ Soru soru skorlar ve yorum: [dogruluk_olcumu.md](dogruluk_olcumu.md)
 
 ---
 
-## 3. Uçtan uca manuel senaryolar (demo akışı)
+## 3. Demo akışı (12 adım, ~4 dakika)
+
+**Hazırlık:** `basla.bat` penceresi açıksa kapatın → **`sifirla.bat`** (E + Enter) → **`basla.bat`**.
+Tarayıcıda iki sekme açın: **1)** http://127.0.0.1:5000 **2)** http://127.0.0.1:5000/admin
+
+Akış bir hikâye izler: *soru sor → cevabın nedenini gör → oy ver → cevap bulunamayınca talep oluştur → yönetici tarafında oyu gör → cevabı düzelt.*
+
+| # | Ne yapıyorum / yazıyorum | Ne görüyorum |
+|---|---|---|
+| 1 | Ana sayfada sağ alttaki **sohbet balonuna** tıklarım | Pencere açılır; karşılama mesajı ve 10 kategori butonu gelir |
+| 2 | `çöpler hangi gün toplanıyor` yazıp Enter'a basarım | Temizlik İşleri cevabı; cevabın altında *“Temizlik İşleri · İlgili birim: Temizlik İşleri Dairesi Başkanlığı”* |
+| 3 | Cevabın altındaki **“Bu cevabı neden verdim?”** bağlantısına tıklarım | Bölüm açılır: *“Sorunuzu 'Mahallemde çöpler hangi günler toplanıyor?' sorusuyla %57 benzer buldum. Belirleyici kelimeler: toplama, çöpler.”* Altında doluluk çubuğu ve eşik çizgisi (%35) |
+| 4 | Aynı cevabın altındaki **başparmak yukarı** butonuna tıklarım | Butonların yerinde **“Teşekkürler”** yazar; bu cevaba ikinci kez oy verilemez |
+| 5 | `faturami nerden oderim` yazarım | Su faturası ödeme cevabı gelir — **Türkçe karakter kullanmasam da anlıyor** |
+| 6 | `elektrik faturamı nasıl öderim` yazarım | *“Bu konu belediyemizin hizmet alanı dışında görünüyor”* + Beyaz Masa. **Su faturası cevabını vermiyor** |
+| 7 | `sokak lambası yanmıyor` yazar, açıklamayı açar, sonra **başparmak aşağı** veririm | *“Net bir cevap bulamadım”* + Beyaz Masa + **Evet / Hayır** butonları. Açıklama: *“En yakın soru %26 benzerlikti, eşik %35 olduğu için cevap vermedim.”* Oydan sonra yine “Teşekkürler” |
+| 8 | **Evet, talep oluştur** → formu boş bırakıp **Gönder** → sonra Ad Soyad ve Açıklama'yı doldurup tekrar **Gönder** | Konu ve birim önceden dolu gelir. İlk denemede eksik alanlar kırmızı, altlarında nedeni, formun altında özet. Doldurunca *“Talebiniz #1 numarasıyla … iletildi”* |
+| 9 | Üst menüdeki **ay düğmesine** tıklarım, sonra sayfayı yenilerim | Arayüz koyu temaya geçer; yenilemeden sonra koyu kalır (seçim tarayıcıda saklanıyor). Güneş düğmesiyle geri dönerim |
+| 10 | İkinci sekmeye geçip `admin` / `admin123` ile giriş yaparım | **İstatistikler**: 5 özet kartı (toplam soru, cevaplanamayan oranı, talep, **memnuniyet oranı**, SSS) ve 3 grafik. Memnuniyet kartında az önceki iki oyum görünür: *“1 olumlu, 1 olumsuz oy”* |
+| 11 | Sayfanın altına inerim | **“Olumsuz oy alan son 10 cevap”** tablosunda `sokak lambası yanmıyor` satırı; sağında **SSS olarak ekle** bağlantısı |
+| 12 | O bağlantıya tıklar, formu doldurup kaydederim → ilk sekmede aynı soruyu tekrar sorarım | Soru alanı dolu gelir. Kayıttan sonra chatbot aynı soruya **artık cevap verir** — sistem kullanıldıkça gelişiyor |
+
+> **Zaman kalırsa:** Tarayıcıyı telefon genişliğine (≈390 px) daraltın; sohbet penceresi tam ekran açılır.
+>
+> **Bir şey ters giderse:** Sakin kalın. Yanlış bir eşleşme çıkarsa *“bu da yöntemin sınırlılığına iyi bir örnek”* diyebilir ve 3. adımdaki açıklama bölümünü açarak nedenini gösterebilirsiniz.
+>
+> **Demodan sonra:** Uygulamayı kapatıp `sifirla.bat` ile demo verisini temizleyin (tekrar göstereceksiniz).
+
+---
+
+## 4. Uçtan uca manuel senaryolar
 
 **Hazırlık:** `basla.bat` penceresi açıksa kapatın → **`sifirla.bat`** (E + Enter) → **`basla.bat`**
 
@@ -208,12 +239,17 @@ Soru soru skorlar ve yorum: [dogruluk_olcumu.md](dogruluk_olcumu.md)
 | M23 | Sekme simgesi | Ana sayfayı ve admin girişini aç | Sekmede sohbet balonu simgesi; konsolda `GET /favicon.ico 200` (404 yok) | ✅ (15.09.2026) |
 | M16 | Cevapsız sorudan SSS | İstatistikler → *sokak lambası yanmıyor* → **SSS olarak ekle** → formu doldur → kaydet → sohbette aynı soruyu sor | Soru alanı dolu gelir; kayıt sonrası chatbot cevap verir | ✅ (otomatik test: `test_admin_full_walkthrough`) |
 | M17 | SSS düzenle / sil | **SSS Yönetimi** → Düzenle → kaydet; Sil → onayla | Başarı mesajları; chatbot güncel cevabı verir / artık vermez | ✅ (otomatik test) |
+| M24 | Açıklama – cevap bulundu | `çöpler hangi gün toplanıyor` → **Bu cevabı neden verdim?** | Bölüm kapalı geliyor; açılınca *“%57 benzer buldum”*, belirleyici kelimeler, doluluk çubuğu ve %35 eşik çizgisi | ✅ (tarayıcıda, 22.12.2026) |
+| M25 | Açıklama – cevap yok | `sokak lambası yanmıyor` → açıklamayı aç | *“En yakın soru %26 benzerlikti, eşik %35 olduğu için cevap vermedim.”* | ✅ (tarayıcıda, 22.12.2026) |
+| M26 | Geri bildirim oyu | Cevabın altında başparmak yukarı | Butonların yerinde **“Teşekkürler”**; sayfa yenilenmeden ikinci oy verilemiyor | ✅ (tarayıcıda, 22.12.2026) |
+| M27 | Memnuniyet kartı ve olumsuz oy tablosu | Admin → **İstatistikler** | 5. kartta memnuniyet oranı ve olumlu/olumsuz sayıları; sayfa sonunda *“Olumsuz oy alan son 10 cevap”* tablosu ve SSS bağlantıları | ✅ (tarayıcıda, 22.12.2026) |
+| M28 | Açık / koyu tema | Üst menüdeki ay düğmesine tıkla → sayfayı yenile | Tema anında değişiyor, yenilemeden sonra seçim korunuyor; aynı düğme admin panelinde de var | ✅ (tarayıcıda, 22.12.2026) |
 
-> **Not:** M12, M13, M16 ve M17 senaryolarının tarayıcıda şifre girilerek yapılan kısmı otomatik testlerle doğrulandı. Admin sayfalarının görünümü (hata/başarı mesajları, dolu form, durum renkleri, grafikler, mobil taşma) test verisiyle oluşturulan sayfa kopyalarında tarayıcıda kontrol edildi. **Sunumdan önce admin panelini bir kez kendiniz gezin.**
+> **Not:** M12, M13, M16 ve M17 senaryolarının tarayıcıda şifre girilerek yapılan kısmı otomatik testlerle doğrulandı. M24–M28 ise 22.12.2026'da temiz bir veritabanıyla, tarayıcıda admin girişi yapılarak uçtan uca denendi. **Sunumdan önce admin panelini bir kez kendiniz gezin.**
 
 ---
 
-## 4. Kurulum ve çalıştırma testleri
+## 5. Kurulum ve çalıştırma testleri
 
 | # | Test | Nasıl yapıldı? | Sonuç |
 |---|---|---|---|
@@ -228,3 +264,4 @@ Soru soru skorlar ve yorum: [dogruluk_olcumu.md](dogruluk_olcumu.md)
 | K10 | Üretim sunucusuyla başlangıç | `basla.bat` konsol çıktısı | ✅ `Sunucu: waitress`, *development server* uyarısı yok, varsayılan şifre uyarısı ve istek satırları görünüyor |
 | K11 | Türkçe `.bat` çıktıları | Üç `.bat` dosyası çalıştırılıp ham çıktı UTF-8 olarak incelendi | ✅ *“başlatılıyor”, “tuşlarına”, “Veritabanı yeniden oluşturuldu”* doğru; komut satırı ayrıştırma hatası yok |
 | K8 | `.bat` satır sonları | Klonlanan kopyada kontrol edildi | ✅ CRLF (`.gitattributes` ile sabitlendi) |
+| K12 | **Temiz başlangıçta tüm sayfalar ve konsol** (22.12.2026) | `sifirla.bat` → `basla.bat` → tarayıcıda ana sayfa, statik dosyalar, iki JSON uç noktası ve giriş sonrası 10 admin adresi gezildi | ✅ 126 isteğin hepsi 2xx/3xx; `basla.bat` penceresinde tek bir 4xx/5xx satırı yok, tarayıcı konsolunda hata veya uyarı yok |
