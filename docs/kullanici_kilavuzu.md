@@ -38,6 +38,29 @@ Telefonda sohbet penceresi tüm ekranı kaplar. Pencereyi sağ üstteki **×** b
 - Türkçe karakter kullanmak zorunlu değildir.
 - Cevabın altında hangi **kategori** ve **birim** ile ilgili olduğu yazar.
 
+### 1.2.1 “Bu cevabı neden verdim?”
+
+Her cevabın altında küçük bir **“Bu cevabı neden verdim?”** bağlantısı bulunur. Kapalı gelir; merak ederseniz tıklayın:
+
+- Cevap bulunduğunda: hangi hazır soruyla **yüzde kaç** benzeştiği ve kararı belirleyen kelimeler yazar.
+- Cevap bulunamadığında: en yakın sorunun benzerliği ve **cevap verme eşiği** yazar. Böylece asistanın neden sessiz kaldığı anlaşılır.
+
+Altındaki ince çubuk benzerliği gösterir; çubuğun üzerindeki dikey çizgi eşik değeridir.
+
+### 1.2.2 Cevabı oylama
+
+Cevabın altında **“Bu cevap işinize yaradı mı?”** sorusu ve başparmak yukarı/aşağı butonları vardır.
+
+- Bir butona tıklamanız yeterlidir; yerinde **“Teşekkürler”** yazar.
+- **Bir cevaba yalnızca bir kez oy verilebilir.**
+- Selamlama ve teşekkür mesajları oylanmaz.
+
+Oylar yöneticinin panelinde **memnuniyet oranı** olarak toplanır; “işime yaramadı” denen cevaplar ayrı bir listede görünür ve düzeltilir.
+
+### 1.2.3 Açık / koyu tema
+
+Sayfanın sağ üstündeki **ay / güneş** düğmesi arayüzü açık ve koyu tema arasında değiştirir. Seçiminiz tarayıcınızda saklanır, bir dahaki açılışta hatırlanır. Hiç seçim yapmazsanız bilgisayarınızın teması kullanılır. Aynı düğme admin panelinde de vardır.
+
 ### 1.3 Hızlı sorular
 
 - Ana sayfadaki **Hızlı Sorular** bölümünde her kategorinin sık sorulan soruları listelenir. Bir soruya tıklamanız, o soruyu sohbete göndermeniz için yeterlidir.
@@ -94,9 +117,11 @@ Formu doldurun (zorunlu alanlar `*` ile işaretlidir):
 
 Girişten sonra ilk açılan sayfadır.
 
-- **Özet kartları:** toplam soru sayısı, cevaplanamayan soru oranı, talep sayıları (durumlara göre), SSS kayıt sayısı. Cevaplanamayan oranı %30'u geçerse kart turuncu renkle vurgulanır.
+- **Özet kartları:** toplam soru sayısı, cevaplanamayan soru oranı, talep sayıları (durumlara göre), **memnuniyet oranı** ve SSS kayıt sayısı. Cevaplanamayan oranı %30'u geçerse kart turuncu renkle vurgulanır.
+- **Memnuniyet oranı:** vatandaşların verdiği başparmak oylarının yüzdesi (*“23 olumlu, 3 olumsuz oy”*). Hiç oy verilmemişse “—” görünür; oran %50'nin altına düşerse kart turuncuya döner.
 - **Grafikler:** en çok sorulan kategoriler, cevaplanan/cevaplanamayan oranı, son 7 günün mesaj sayısı.
 - **Son cevaplanamayan sorular:** chatbotun cevap veremediği mesajlar. Bir satırdaki **SSS olarak ekle** bağlantısı, soru alanı doldurulmuş olarak yeni SSS formunu açar.
+- **Olumsuz oy alan son 10 cevap:** vatandaşın *“işime yaramadı”* dediği cevaplar. Bu liste, **yanlış** cevapları bulmanın en hızlı yoludur: cevaplanamayan sorular listesi eksik bilgiyi, bu liste ise hatalı eşleşmeyi gösterir. Satırdaki **SSS'yi düzenle** bağlantısı doğrudan ilgili kaydın düzenleme ekranını açar (SSS silinmişse veya cevap bir SSS'den gelmediyse **SSS olarak ekle** çıkar).
 
 ### 2.3 SSS yönetimi
 
@@ -127,6 +152,7 @@ Girişten sonra ilk açılan sayfadır.
 - Son 200 mesaj; tarih, vatandaş mesajı, bot cevabı, kategori, benzerlik skoru ve sonuç bilgileriyle listelenir.
 - **Cevaplanamayanlar** sekmesi, SSS veritabanında eksik olan konuları bulmak için kullanılır.
 - Skoru 0.30–0.35 arasında kalan mesajlar genellikle mevcut bir SSS'ye çok yakındır. Bu SSS'nin anahtar kelimelerine yeni ifadeler eklemek çoğu zaman yeterli olur.
+- Yüksek skorla **yanlış** eşleşen cevaplar burada görünmez; onları İstatistikler sayfasındaki *“olumsuz oy alan son 10 cevap”* tablosundan takip edin.
 
 ---
 

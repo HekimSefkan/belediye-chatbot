@@ -61,11 +61,14 @@ Projenin kapsamını belirlerken şu soruları yanıtladım:
 6. Yönetici, talepleri listeleyip durumlarını güncelleyebilmeli.
 7. Yönetici panelinde kullanım istatistikleri olmalı.
 8. Tüm sohbet geçmişi kaydedilmeli.
+9. Chatbot, verdiği cevabın **nedenini** vatandaşa sade bir dille açıklayabilmeli.
+10. Vatandaş cevabı **beğenip beğenmediğini** bildirebilmeli; yönetici bu geri bildirimi panelde görebilmeli.
 
 ### 3.3 Fonksiyonel olmayan gereksinimler
 
 - Türkçe karakter desteği ve Türkçe karakter kullanmadan yazılan soruları anlama
 - Mobil uyumlu arayüz
+- **Açık ve koyu tema;** renklerin tek bir yerden yönetildiği bir tasarım sistemi
 - Temel güvenlik: SQL injection koruması, hash'lenmiş şifre
 - Kolay kurulum: Tek dosyaya çift tıklayarak çalıştırma
 
@@ -94,6 +97,7 @@ Proje kısıtları (offline, ücretsiz, açıklanabilir, 20 günde tamamlanabili
 | **SQLite** | Veritabanı | Ayrı bir veritabanı sunucusu kurmayı gerektirmez; tek dosya olduğu için taşınması ve yedeklenmesi kolay |
 | **scikit-learn** | TF-IDF ve cosine similarity | Endüstride yaygın, güvenilir ve iyi belgelenmiş; ücretsiz ve offline |
 | **HTML, CSS, JavaScript** | Kullanıcı arayüzü | Ek framework (React, Bootstrap) kullanılmadı; kodun tamamı anlaşılır ve bağımlılık yok |
+| **CSS değişkenleri (`tokens.css`)** | Tasarım sistemi ve açık/koyu tema | Renk, boşluk ve yazı ölçüleri tek dosyada toplandı; tema değiştirmek için ikinci bir stil dosyası yazmak gerekmiyor |
 | **Chart.js** | Admin panelindeki grafikler | Kolay kullanımlı. CDN yerine projeye dahil edildi, internet olmadan da çalışıyor. |
 | **Werkzeug** | Şifre hash'leme | Flask ile birlikte gelir, ek bağımlılık gerektirmez |
 | **pytest** | Otomatik testler | Python'un en yaygın test aracı, sade sözdizimi |
@@ -125,7 +129,8 @@ Vatandaş bir mesaj gönderdiğinde:
    - 0.30 ≤ skor < 0.35: Cevap verilmez, en yakın SSS'nin birimine yönlendirilir.
    - Skor < 0.30: Genel birime (Beyaz Masa) yönlendirilir.
    - Cevap verilmeyen her durumda vatandaşa talep oluşturma seçeneği sunulur.
-7. **Kayıt:** Mesaj, cevap, skor ve kategori sohbet geçmişine yazılır.
+7. **Açıklama üretimi:** Kararın gerekçesi (benzerlik yüzdesi, eşleşen soru, belirleyici kelimeler ya da eşleşmeyi engelleyen kelime) sade Türkçe bir metne çevrilir ve cevapla birlikte gönderilir.
+8. **Kayıt:** Mesaj, cevap, skor, kategori ve cevabın geldiği SSS kaydı sohbet geçmişine yazılır. Vatandaş sonradan oy verirse bu kaydın `memnuniyet` sütunu güncellenir.
 
 `[Şekil 2: docs/mimari_diyagram.md içindeki “Karar mantığı” diyagramını ekle]`
 
@@ -145,12 +150,13 @@ Veritabanında dört tablo bulunur:
 |---|---|---|
 | `faq` | Chatbotun bilgi tabanı | kategori, soru, cevap, anahtar_kelimeler, departman |
 | `talep_sikayet` | Vatandaş talepleri | ad_soyad, telefon, konu, aciklama, departman, durum |
-| `chat_log` | Sohbet geçmişi | kullanici_mesaji, bot_cevabi, benzerlik_skoru, cevap_bulundu_mu, kategori |
+| `chat_log` | Sohbet geçmişi ve geri bildirim | kullanici_mesaji, bot_cevabi, benzerlik_skoru, cevap_bulundu_mu, kategori, memnuniyet, faq_id |
 | `admin` | Yönetici hesapları | kullanici_adi, sifre_hash |
 
 Tasarımda dikkat edilen noktalar:
 - Talep durumu `CHECK` kısıtıyla yalnızca *Beklemede, İşlemde, Tamamlandı* değerlerini alabilir.
 - `chat_log` tablosuna, istatistik grafiği için eşleşen SSS'nin **kategorisi** metin olarak kaydedilir. Bir SSS silinse bile geçmiş istatistikler bozulmaz.
+- Geri bildirim için sonradan eklenen `memnuniyet` ve `faq_id` sütunları, uygulama açılırken `ALTER TABLE` ile eklenir. Böylece daha önce oluşturulmuş bir veritabanı silinmeden güncellenir.
 - Şifreler düz metin olarak değil, hash olarak saklanır.
 - Başlangıç verisi olarak 10 kategoride 70 **kurgusal** soru-cevap hazırlandı. Bu veriler gerçek belediye bilgisi değildir.
 
@@ -233,20 +239,48 @@ Aynı analizde başka sorunlar da çıktı:
 
 Aynı aşamada talep formuna KVKK aydınlatma notu ekledim ve `.bat` dosyalarının Türkçe karakterli çıktı vermesini sağladım.
 
+### 7.10 Kararın vatandaşa açıklanması
+
+**Sorun:** Chatbot bir cevap veriyor ama vatandaş bu cevabın neden geldiğini bilmiyor. Kamu hizmetinde “niye bu cevap?” sorusunun karşılığı olmalı. Öte yandan her cevabın altına teknik bir rapor koymak arayüzü kalabalıklaştırır.
+
+**Çözüm:** Cevabın altına, **varsayılan olarak kapalı** bir *“Bu cevabı neden verdim?”* bölümü ekledim (HTML'in kendi `<details>` elemanı; ek kod olmadan klavye ve ekran okuyucuyla çalışıyor). Açılınca hangi soruyla yüzde kaç benzeştiği, belirleyici üç kelime ve eşik çizgili bir doluluk çubuğu görünüyor. Cevap verilmediğinde de aynı bölüm *“en yakın soru %26 benzerlikti, eşik %35”* diyerek sessiz kalmıyor.
+
+Belirleyici kelimeleri bulmak için matematiği kullandım: kosinüs benzerliği, iki vektörün aynı kelimedeki ağırlıklarının çarpımlarının toplamıdır. `matcher.py` bu çarpımları kelime kelime döndürüyor; en yüksek üç tanesi “belirleyici” sayılıyor ve toplamları skora eşit. Ekranda kök (*fatur*) değil okunabilir kelime (*fatura*) gösteriliyor. Metinlerde *TF-IDF, vektör, cosine* gibi terimleri kullanmamaya dikkat ettim; bunu doğrulayan bir test de var.
+
+### 7.11 Cevapların işe yarayıp yaramadığını ölçme
+
+**Sorun:** Cevaplanamayan soruları zaten görebiliyordum ama **yanlış cevaplananları** göremiyordum. Yüksek skorla verilmiş hatalı bir cevap (*“telefon faturası” → su faturası*) istatistikte başarı gibi görünüyordu.
+
+**Çözüm:** Her cevabın altına başparmak yukarı/aşağı butonları koydum. Oy `chat_log` tablosundaki `memnuniyet` sütununa yazılıyor; admin panelinde **memnuniyet oranı kartı** ve **“olumsuz oy alan son 10 cevap”** tablosu çıkıyor. Tablodaki her satırdan tek tıkla ilgili SSS'nin düzenleme ekranına gidiliyor.
+
+İki ayrıntı üzerinde durdum:
+- **Mesaj başına tek oy:** Kural sunucuda tek bir `UPDATE ... WHERE memnuniyet IS NULL` sorgusuyla uygulanıyor. Aynı anda gelen iki istek bile ilk oyu ezemiyor; ikincisi `409` dönüyor.
+- **Mevcut veriyi bozmamak:** Yeni sütunları eklerken veritabanını silmek istemedim. Uygulama açılırken sütun yoksa `ALTER TABLE` ile ekleniyor, eski kayıtlar olduğu gibi kalıyor ve işlem her açılışta güvenle tekrarlanıyor.
+
+### 7.12 Arayüzün yeniden düzenlenmesi ve açık/koyu tema
+
+**Sorun:** Renkler, boşluklar ve yazı ölçüleri üç ayrı CSS dosyasına dağılmıştı. Aynı yeşilin birkaç farklı tonu vardı ve koyu tema eklemek her dosyayı tek tek değiştirmeyi gerektirecekti.
+
+**Çözüm:** Tüm renk, boşluk, köşe yarıçapı ve gölge değerlerini `static/css/tokens.css` dosyasında **CSS değişkeni** olarak topladım (tasarım sistemi). Diğer stil dosyaları artık sabit renk yazmıyor, bu değişkenleri kullanıyor. Koyu tema, aynı değişkenlere `html[data-theme="dark"]` altında ikinci bir değer kümesi vermekten ibaret.
+
+Tema düğmesi seçimi tarayıcıya kaydediyor; seçim yapılmamışsa işletim sisteminin tercihi kullanılıyor. Tema betiği sayfa çizilmeden önce `<head>` içinde çalıştığı için açılışta renk titremesi olmuyor. Renk çiftlerinin okunabilirliğini `scripts/kontrast_kontrol.py` betiğiyle WCAG kontrast oranlarını hesaplayarak kontrol ettim.
+
 ---
 
 ## 8. Test Süreci
 
-Uygulamayı beş grupta test ettim:
+Uygulamayı yedi grupta test ettim:
 
 | Test türü | Kapsam | Sayı |
 |---|---|---|
 | Birim testleri | Ön işleme, kök bulma, eşleştirme, kapsam dışı kontrolü | 34 |
-| API testleri | Sohbet ve talep uç noktaları, doğrulama, güvenlik, admin girişi | 21 |
+| API testleri | Sohbet ve talep uç noktaları, doğrulama, güvenlik, admin girişi | 22 |
 | Uçtan uca senaryo | Admin: giriş → SSS oluştur/düzenle/sil → talep durumu → çıkış | 1 |
 | Güvenlik ve hata testleri | Sahte oturum çerezi, giriş sınırı, bozuk istekler, uç durum mesajları, bozuk veritabanı/seed dosyası | 52 |
+| Açıklanabilirlik testleri | Belirleyici kelimelerin ağırlıkları, dört cevap türü için açıklama metni, bölümün varsayılan kapalı olması, tema uyumu | 21 |
+| Geri bildirim testleri | Eski veritabanına sütun ekleme, mesaj başına tek oy, geçersiz istekler, memnuniyet kartı, olumsuz oy tablosu | 45 |
 | Teslim öncesi testler | Favicon, talep red mesajları ve konsol kaydı, aydınlatma notu, waitress sunucusu, `.bat` biçimi | 14 |
-| **Toplam** | | **122 (hepsi başarılı)** |
+| **Toplam** | | **189 (hepsi başarılı)** |
 
 Ayrıca tarayıcıda masaüstü ve mobil görünümde 20 manuel senaryo uyguladım (`docs/test_senaryolari.md`). Bunlara sohbete `<script>` içeren mesaj gönderilerek yapılan XSS denemesi de dahildir.
 
@@ -258,8 +292,10 @@ Staj süresince, belediyelerin tekrarlayan vatandaş sorularına yönelik gerçe
 
 - Vatandaşların 10 hizmet alanındaki sorularını yanıtlayan bir chatbot,
 - Cevap bulunamadığında yönlendirme ve talep kaydı,
-- SSS, talep ve istatistik yönetimi sağlayan bir admin paneli,
-- 122 otomatik test, doğruluk ölçüm betiği ve güvenlik analizi raporu,
+- Her cevabın nedenini vatandaşa gösteren bir açıklama bölümü ve başparmak oyuyla geri bildirim,
+- SSS, talep, istatistik ve memnuniyet yönetimi sağlayan bir admin paneli,
+- Açık/koyu temayı tek bir değişken dosyasından yöneten bir tasarım sistemi,
+- 189 otomatik test, doğruluk ölçüm betiği ve güvenlik analizi raporu,
 - Kurulum, kullanım ve teknik dokümantasyon
 
 hazırlandı. Uygulama internet bağlantısı veya ücretli servis gerektirmeden çalışmaktadır.
@@ -270,6 +306,8 @@ hazırlandı. Uygulama internet bağlantısı veya ücretli servis gerektirmeden
 - Doğal dil işlemenin temel kavramları (TF-IDF, cosine similarity, stopword, stemming)
 - Web güvenliğinin temel konuları (SQL injection, XSS, CSRF, şifre hash'leme)
 - Otomatik test yazma ve ölçüme dayalı iyileştirme yapma
+- Bir modelin kararını kullanıcıya anlatılabilir hâle getirme (açıklanabilirlik)
+- CSS değişkenleriyle tasarım sistemi kurma ve erişilebilir renk kontrastı hesaplama
 - Git ile sürüm kontrolü
 - Kamu kurumunda Bilgi İşlem biriminin çalışma düzenini gözlemleme
 
@@ -288,6 +326,7 @@ hazırlandı. Uygulama internet bağlantısı veya ücretli servis gerektirmeden
 | Tek yönetici hesabı | Birim bazlı yetkilendirme (her birim kendi taleplerini görsün) |
 | Sadece yerel ağda çalışan waitress sunucusu | HTTPS sağlayan IIS/nginx ile yayın, belediye web sitesine entegrasyon |
 | KVKK: aydınlatma notu var ama saklama süresi yok | Kurum hukuk birimiyle saklama süresi ve eski kayıtları silme süreci |
+| Geri bildirim oyları kimliksiz: mesaj numarası ardışık olduğu için başkasının cevabına oy verilebilir | Oyu tarayıcı oturumuna/çereze bağlayan bir oy anahtarı |
 
 ---
 
@@ -308,8 +347,17 @@ hazırlandı. Uygulama internet bağlantısı veya ücretli servis gerektirmeden
 | Ek-2.8 | `08_admin_sss_listesi.png` | Admin – SSS yönetimi |
 | Ek-2.9 | `09_admin_talepler.png` | Admin – talep/şikayet listesi |
 | Ek-2.10 | `10_admin_istatistik.png` | Admin – istatistik grafikleri |
+| Ek-2.11 | `11_aciklama_acik.png` | “Bu cevabı neden verdim?” bölümü açık (cevap bulundu) |
+| Ek-2.12 | `12_aciklama_cevap_yok.png` | Aynı bölüm, cevap bulunamayan durumda (eşik açıklaması) |
+| Ek-2.13 | `13_geri_bildirim.png` | Geri bildirim butonları ve oy verildikten sonraki hâli |
+| Ek-2.14 | `14_admin_memnuniyet_karti.png` | Admin – memnuniyet oranı kartı |
+| Ek-2.15 | `15_admin_olumsuz_oylar.png` | Admin – olumsuz oy alan cevaplar tablosu |
+| Ek-2.16 | `16_koyu_tema_ana_sayfa.png` | Ana sayfa, koyu tema |
+| Ek-2.17 | `17_koyu_tema_sohbet.png` | Sohbet penceresi, koyu tema |
 
 ![Ek-2.2 Sohbette başarılı cevap](ekran_goruntuleri/02_sohbet_cevap.png)
+
+![Ek-2.11 “Bu cevabı neden verdim?” bölümü açık](ekran_goruntuleri/11_aciklama_acik.png)
 
 ![Ek-2.10 Admin istatistik grafikleri](ekran_goruntuleri/10_admin_istatistik.png)
 - **Ek-3:** Doğruluk ölçüm tabloları – `docs/dogruluk_olcumu.md`

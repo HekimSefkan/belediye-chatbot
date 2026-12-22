@@ -261,6 +261,8 @@ Adım adım demo senaryosu: [docs/test_senaryolari.md](docs/test_senaryolari.md)
 - **Açıklanabilirlik:** Her cevabın altında, tıklayınca açılan “Bu cevabı neden verdim?” bölümü ([5.1](#51-bu-cevabı-neden-verdim))
 - **Cevap geri bildirimi:** Başparmak yukarı/aşağı oyu, admin panelinde memnuniyet oranı ve olumsuz oy alan cevaplar ([5.2](#52-cevap-geri-bildirimi))
 - Tüm sohbetlerin kaydedilmesi ve istatistiklerde kullanılması
+- **Açık / koyu tema:** Üst menüdeki düğmeyle değişir, seçim tarayıcıda saklanır; seçim yoksa işletim sisteminin teması kullanılır
+- **Tasarım sistemi:** Renk, boşluk ve ölçüler tek bir CSS değişkeni dosyasında (`static/css/tokens.css`); iki tema da aynı dosyadan gelir, kontrast oranları `scripts/kontrast_kontrol.py` ile ölçülür
 - Mobil uyumlu arayüz (vatandaş ve admin)
 - Tamamen offline çalışma: Chart.js dahil tüm dosyalar projenin içinde
 

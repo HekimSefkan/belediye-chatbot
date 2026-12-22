@@ -10,7 +10,7 @@ Komisyonun veya danışman öğretmenin sorabileceği sorular ve kısa, savunula
 
 Üç nedeni var:
 
-- **Açıklanabilir:** Chatbot bir cevap verdiğinde bunun nedenini bir sayıyla (benzerlik skoru) gösterebiliyorum. Hangi kelimelerin eşleştiği de görülebiliyor. Kamu kurumunda vatandaşa verilen cevabın nedeninin izlenebilmesi önemli.
+- **Açıklanabilir:** Chatbot bir cevap verdiğinde bunun nedenini bir sayıyla (benzerlik skoru) gösterebiliyorum. Hangi kelimelerin eşleştiği de görülebiliyor. Bu bilgi sadece kayıtlarda kalmıyor: cevabın altındaki **“Bu cevabı neden verdim?”** bölümünde vatandaşa da gösteriliyor. Kamu kurumunda vatandaşa verilen cevabın nedeninin izlenebilmesi önemli.
 - **Hafif ve hızlı:** 70 soruluk bir bilgi tabanında cevap milisaniyeler içinde dönüyor. GPU veya güçlü sunucu gerekmiyor.
 - **Veri ihtiyacı az:** Derin öğrenme modelleri binlerce etiketli örnek ister. TF-IDF sadece SSS listesiyle çalışıyor. Admin yeni soru eklediğinde model saniyeden kısa sürede yeniden eğitiliyor.
 
@@ -52,6 +52,8 @@ Ayrıca **0.30–0.35** arası bir “emin değilim” bandı var. Bu bantta cev
 Hatalı cevabın etkisini azaltmak için:
 - Her cevabın altında **hangi kategori ve birimden** geldiği yazıyor. Vatandaş yanlış konuda olduğunu fark edebiliyor.
 - Cevap bulunamayan her soru kaydediliyor ve admin panelinde **“SSS olarak ekle”** bağlantısıyla bilgi tabanına ekleniyor. Sistem kullanıldıkça gelişiyor.
+- Vatandaş her cevabı **başparmak yukarı/aşağı** ile oylayabiliyor. “İşime yaramadı” denen cevaplar admin panelinde ayrı bir tabloda listeleniyor; böylece yanlış eşleşen cevap, skoru yüksek olsa bile fark ediliyor.
+- Cevabın altındaki **“Bu cevabı neden verdim?”** bölümü, hangi soruyla kaç yüzde benzeştiğini yazıyor. Vatandaş eşleşmenin tuttuğunu kendisi görebiliyor.
 
 Yöntemin anlamı değil kelimeleri karşılaştırdığını açıkça biliyorum. Örneğin *“telefon faturamı ödemek istiyorum”* sorusu hâlâ su faturasıyla eşleşiyor. Bunu README'de sınırlılık olarak yazdım.
 
@@ -89,15 +91,17 @@ Demo ve pilot kullanım için yeterli. Kurulum gerektirmiyor, tek dosya, yedekle
 
 ### 9. Projeyi nasıl test ettin?
 
-Beş grupta:
+Yedi grupta:
 
 1. **Birim testleri:** Ön işleme ve eşleştirme fonksiyonları (`tests/test_matcher.py`, 34)
-2. **API ve entegrasyon testleri:** Uç noktalar, doğrulama, güvenlik (`tests/test_api.py`, 21)
+2. **API ve entegrasyon testleri:** Uç noktalar, doğrulama, güvenlik (`tests/test_api.py`, 22)
 3. **Uçtan uca senaryo testi:** Adminin giriş yapıp cevapsız bir sorudan SSS oluşturması, düzenlemesi, silmesi, talep durumunu güncellemesi ve çıkış yapması (`tests/test_admin_akisi.py`, 1)
 4. **Güvenlik ve hata testleri:** Sahte oturum çerezi, bozuk istekler, emoji/İngilizce mesajlar, bozuk veritabanı dosyası gibi uç durumlar (`tests/test_guvenlik_ve_hatalar.py`, 52)
-5. **Teslim öncesi testler:** Favicon, talep red mesajları ve konsol kaydı, aydınlatma notu, waitress sunucusu (`tests/test_teslim_oncesi.py`, 14)
+5. **Açıklanabilirlik testleri:** “Bu cevabı neden verdim?” metinleri, belirleyici kelimelerin ağırlıkları, bölümün varsayılan kapalı olması (`tests/test_aciklanabilirlik.py`, 21)
+6. **Geri bildirim testleri:** Eski veritabanına sütun ekleme, mesaj başına tek oy, memnuniyet kartı ve olumsuz oy tablosu (`tests/test_geri_bildirim.py`, 45)
+7. **Teslim öncesi testler:** Favicon, talep red mesajları ve konsol kaydı, aydınlatma notu, waitress sunucusu (`tests/test_teslim_oncesi.py`, 14)
 
-Toplam **122 test**; hepsi geçiyor. Son iki grup, projeyi baştan sona analiz ettiğimde ve demo için çalıştırdığımda bulduğum sorunların tekrar ortaya çıkmaması için eklendi. Testler geçici bir veritabanında çalışıyor. Bunlara ek olarak tarayıcıda masaüstü ve mobil görünümde manuel senaryoları uyguladım (`docs/test_senaryolari.md`).
+Toplam **189 test**; hepsi geçiyor. 4. ve 7. gruplar, projeyi baştan sona analiz ettiğimde ve demo için çalıştırdığımda bulduğum sorunların tekrar ortaya çıkmaması için eklendi. Testler geçici bir veritabanında çalışıyor. Bunlara ek olarak tarayıcıda masaüstü ve mobil görünümde manuel senaryoları uyguladım (`docs/test_senaryolari.md`).
 
 ### 10. Bu proje gerçekte belediyeye ne kazandırır? Nasıl geliştirilir?
 
@@ -131,7 +135,7 @@ Flask'ın kendi sunucusu (`app.run`) her açılışta *“This is a development 
 | En büyük zayıflık? | Anlamı değil kelimeleri karşılaştırıyor: *“telefon faturası”* hâlâ *“su faturası”* ile eşleşiyor. |
 | Doğruluk? | Kontrol setinde %75. İlgili soruların hepsi doğru; alakasızların yarısı yanlış eşleşiyor. |
 | Güvenlik? | Parametreli SQL, hash'li şifre, rastgele oturum anahtarı, giriş denemesi sınırı, CSRF token, XSS'e karşı textContent. |
-| Test? | 122 otomatik test: birim, API, uçtan uca admin senaryosu, güvenlik, hata durumları ve teslim öncesi kontroller. |
+| Test? | 189 otomatik test: birim, API, uçtan uca admin senaryosu, güvenlik, açıklanabilirlik, geri bildirim ve teslim öncesi kontroller. |
 | Development server uyarısı? | Flask'ın geliştirme sunucusunun notu; uygulama waitress ile çalıştığı için artık çıkmıyor. |
 | KVKK? | Talep formunda aydınlatma notu var, konsola kişisel veri yazılmıyor; saklama süresi kurumla belirlenmeli. |
 | Bulduğun en ciddi hata? | Kodda sabit oturum anahtarı → şifresiz admin girişi. Kendim denedim, düzelttim, testle kanıtladım. |

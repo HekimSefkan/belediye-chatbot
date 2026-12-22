@@ -19,16 +19,18 @@ Bu belge dört bölümden oluşur:
 .\venv\Scripts\python.exe -m pytest -v
 ```
 
-**Son çalıştırma (15.09.2026, `C:\Projects\belediye-chatbot`):** `122 passed`
+**Son çalıştırma (22.12.2026, `C:\Projects\belediye-chatbot`):** `189 passed`
 
 | Dosya | Test sayısı |
 |---|---|
 | `tests/test_matcher.py` | 34 |
-| `tests/test_api.py` | 21 |
+| `tests/test_api.py` | 22 |
 | `tests/test_admin_akisi.py` | 1 |
 | `tests/test_guvenlik_ve_hatalar.py` | 52 |
+| `tests/test_aciklanabilirlik.py` | 21 |
+| `tests/test_geri_bildirim.py` | 45 |
 | `tests/test_teslim_oncesi.py` | 14 |
-| **Toplam** | **122** |
+| **Toplam** | **189** |
 
 ### `tests/test_matcher.py` – Ön işleme ve eşleştirme (34 test)
 
@@ -55,7 +57,7 @@ Bu belge dört bölümden oluşur:
 | `test_out_of_scope_response` | Kapsam dışı cevap tipi, talep teklifi var, öneri yok |
 | `test_found_response_contains_department` | Bulunan cevapta departman bilgisi var |
 
-### `tests/test_api.py` – API ve admin paneli (21 test)
+### `tests/test_api.py` – API ve admin paneli (22 test)
 
 | Test | Neyi doğrular? |
 |---|---|
@@ -80,6 +82,7 @@ Bu belge dört bölümden oluşur:
 | `test_admin_faq_create_updates_chatbot` | Admin'in eklediği SSS'yi chatbot hemen cevaplayabiliyor |
 | `test_admin_faq_delete` | SSS silme çalışıyor |
 | `test_admin_ticket_status_update` | Talep durumu güncelleniyor, geçersiz durum kabul edilmiyor |
+| `test_admin_faq_percent_search_does_not_match_all_records` | SSS aramasında `%` ve `_` joker karakterleri kaçırılıyor; `%` araması tüm kayıtları getirmiyor |
 
 ### `tests/test_admin_akisi.py` – Admin panelinin uçtan uca kullanımı (1 senaryo testi)
 
@@ -121,6 +124,31 @@ Bu dosya, [proje analizinde](proje_analizi.md) bulunan sorunların düzeltildiğ
 | XSS | `test_xss_payloads_are_escaped_in_admin_pages` | `<script>`, `<img onerror>`, `<svg onload>` admin sayfalarında kaçışlanıyor |
 | Açılış hataları | `test_corrupt_seed_file_gives_clear_error`, `test_seed_file_with_missing_fields_gives_clear_error`, `test_missing_seed_file_gives_clear_error`, `test_corrupt_database_file_gives_clear_error`, `test_invalid_numeric_env_setting_gives_clear_error` | Python hata çıktısı yerine çözüm öneren Türkçe mesaj |
 | Model güncelleme | `test_matcher_refit_swaps_model_in_one_step` | SSS değişince yeni model tek adımda devreye giriyor, eski model bozulmuyor |
+
+### `tests/test_aciklanabilirlik.py` – “Bu cevabı neden verdim?” (21 test)
+
+| Konu | Testler | Neyi doğrular? |
+|---|---|---|
+| Belirleyici kelimeler (6) | `test_match_returns_shared_words_with_weights`, `test_keywords_are_sorted_by_weight_and_limited_to_three`, `test_keyword_weights_add_up_to_the_similarity_score`, `test_rarer_word_gets_higher_weight`, `test_no_shared_words_gives_empty_keywords`, `test_empty_matcher_does_not_break_keywords` | Ortak kelimelerin TF-IDF katkıları doğru hesaplanıyor; en yüksek 3 kelime seçiliyor; katkıların toplamı benzerlik skoruna eşit; nadir kelime daha yüksek ağırlık alıyor |
+| Okunabilir kelime (2) | `test_display_words_maps_stems_to_readable_words`, `test_display_words_handles_empty_input` | Vatandaşa kök (*fatur*) değil gerçek kelime (*fatura*) gösteriliyor |
+| Kapsam dışı kelime | `test_out_of_scope_match_reports_blocking_word` | Eşleşmeyi engelleyen kelime açıklamada belirtiliyor |
+| `explanation` alanı (7) | `test_answer_has_explanation_with_question_score_and_words`, `test_not_found_explains_closest_score_and_threshold`, `test_not_found_without_any_shared_word`, `test_out_of_scope_explains_the_blocking_word`, `test_greeting_has_short_explanation_without_bar`, `test_explanation_uses_configured_threshold`, `test_every_reply_type_carries_an_explanation` | Cevap bulundu / eşik altı / kapsam dışı / hiç ortak kelime yok / selamlama durumlarının her biri için doğru açıklama; eşik `.env`'den değişince metin de değişiyor |
+| Sade dil | `test_explanation_text_avoids_technical_jargon` | Metinde *TF-IDF, cosine, vektör* gibi teknik terim geçmiyor |
+| Arayüz (2) | `test_chat_script_renders_explanation_section`, `test_explanation_texts_are_written_with_textcontent` | Bölüm `<details>` ile **varsayılan kapalı**; metinler `textContent` ile yazılıyor (XSS) |
+| Tema uyumu (2) | `test_explanation_css_exists_and_uses_only_design_tokens`, `test_explanation_css_has_light_and_dark_safe_colors` | Açıklama stilleri sabit renk değil, yalnızca `tokens.css` değişkenlerini kullanıyor; açık ve koyu temada okunuyor |
+
+### `tests/test_geri_bildirim.py` – Cevap geri bildirimi (45 test)
+
+| Konu | Testler | Neyi doğrular? |
+|---|---|---|
+| Sütun ekleme / geçiş (5) | `test_new_database_has_feedback_columns`, `test_old_database_gets_column_without_losing_data`, `test_migration_is_idempotent`, `test_old_database_works_end_to_end_after_migration`, `test_memnuniyet_column_rejects_values_other_than_0_and_1` | `memnuniyet` ve `faq_id` sütunları eski veritabanına `ALTER TABLE` ile ekleniyor, **mevcut kayıtlar korunuyor**, işlem tekrarlanabilir; sütun yalnızca 0/1 kabul ediyor |
+| Kaynak SSS (2) | `test_chat_returns_message_id_and_logs_the_source_faq`, `test_unanswered_chat_has_no_faq_id` | `/api/chat` mesaj numarası döndürüyor; cevabın geldiği SSS kaydediliyor, cevap yoksa boş kalıyor |
+| Oy kaydetme (4) | `test_feedback_is_saved` (2 örnek), `test_a_message_can_be_voted_only_once`, `test_voting_one_message_does_not_affect_others` | Olumlu/olumsuz oy kaydediliyor; **mesaj başına tek oy** (ikincisi 409 ve ilk oyu değiştirmiyor); bir oy diğer mesajları etkilemiyor |
+| Geçersiz istekler (12) | `test_feedback_for_unknown_message_is_404`, `test_invalid_feedback_is_rejected` (9 örnek), `test_feedback_rejects_non_json_bodies`, `test_feedback_only_accepts_post` | Olmayan mesaj 404; eksik/yanlış türde alan, sınır dışı oy değeri ve bozuk gövde 400; GET kabul edilmiyor |
+| SQL injection | `test_sql_injection_in_feedback_fields_is_harmless` | Oy alanlarına gönderilen SQL metni tabloyu etkilemiyor |
+| Memnuniyet kartı (4) | `test_statistics_without_votes`, `test_satisfaction_rate_card`, `test_low_satisfaction_uses_warning_card`, `test_statistics_page_still_requires_login` | Oy yokken “—”; oran ve olumlu/olumsuz sayıları doğru; %50 altında uyarı rengi; sayfa hâlâ giriş istiyor |
+| Olumsuz oy tablosu (6) | `test_negative_feedback_table_links_to_faq_edit_screen`, `test_negative_feedback_table_lists_only_negative_votes`, `test_negative_feedback_table_shows_latest_ten_newest_first`, `test_unanswered_negative_feedback_links_to_new_faq_form`, `test_negative_feedback_for_deleted_faq_falls_back_to_add_link`, `test_negative_feedback_table_escapes_html` | Yalnızca olumsuz oylar, en yeniden eskiye en fazla 10 kayıt; satırdan SSS düzenleme ekranına gidiliyor; SSS silinmişse “SSS olarak ekle”ye düşüyor; HTML kaçışlanıyor |
+| Arayüz ve tema (5) | `test_chat_script_has_feedback_row`, `test_feedback_buttons_are_locked_while_sending_to_prevent_double_votes`, `test_greetings_are_not_rated`, `test_feedback_css_uses_only_design_tokens`, `test_admin_stylesheet_additions_use_only_design_tokens` | Cevabın altında oy satırı var; gönderim sırasında butonlar kilitleniyor (çift oy yok); selamlama mesajları oylanmıyor; stiller yalnızca tasarım değişkenlerini kullanıyor |
 
 ### `tests/test_teslim_oncesi.py` – Teslim öncesi kontroller (14 test)
 
@@ -170,7 +198,7 @@ Soru soru skorlar ve yorum: [dogruluk_olcumu.md](dogruluk_olcumu.md)
 | M11 | Mobil görünüm | Tarayıcıyı telefon genişliğine (≈390px) getir | Sohbet tam ekran; ana sayfa ve admin sayfalarında yatay kaydırma yok | ✅ |
 | M12 | Admin koruması | Oturum açmadan `/admin/sss` | Giriş sayfasına yönlendirilir | ✅ (otomatik test) |
 | M13 | Admin girişi | `/admin` → `admin` / `admin123` | İstatistikler sayfası açılır | ✅ (otomatik test) |
-| M14 | İstatistik grafikleri | M2–M10 sonrasında istatistik sayfası | 4 özet kartı dolu; 3 grafik yerel Chart.js 4.4.1 ile çiziliyor | ✅ |
+| M14 | İstatistik grafikleri | M2–M10 sonrasında istatistik sayfası | 5 özet kartı dolu (toplam soru, cevaplanamayan oranı, talep, **memnuniyet oranı**, SSS); 3 grafik yerel Chart.js 4.4.1 ile çiziliyor | ✅ |
 | M15 | Talep durumu | **Talep / Şikayetler** → #1 → *İşlemde* seç → **Kaydet** | Onay mesajı; durum kutusu mavi (*İşlemde*), yeşil (*Tamamlandı*), turuncu (*Beklemede*) | ✅ |
 | M18 | Uzun soruyla talep | 150 karakterden uzun bir soru yaz → **Evet, talep oluştur** | Konu 150 karakterde “…” ile kısalır, sorunun tamamı Açıklama alanına yazılır; gönderim hatasız | ✅ (tarayıcıda, 15.09.2026) |
 | M19 | XSS denemesi | Sohbete `<img src=x onerror="alert(1)">` yaz | Metin olduğu gibi görünür, uyarı penceresi açılmaz | ✅ (tarayıcıda, 15.09.2026) |
@@ -195,7 +223,7 @@ Soru soru skorlar ve yorum: [dogruluk_olcumu.md](dogruluk_olcumu.md)
 | K4 | **GitHub'dan yeni indirilmiş kopya** | Depo, `venv` ve veritabanı olmayan boş bir klasöre klonlandı; `basla.bat` çalıştırıldı | ✅ Python'u buldu, venv oluşturdu, paketleri yükledi, uygulama 200 döndü |
 | K5 | `sifirla.bat` | `E` onayıyla çalıştırıldı | ✅ faq: 70, chat_log: 0, talep: 0 |
 | K6 | `sifirla.bat` iptal | `E` dışında bir cevap verildi | ✅ “İşlem iptal edildi”, veritabanı silinmedi |
-| K7 | `testleri_calistir.bat` | Çalıştırıldı | ✅ 122 passed (taşımadan hemen sonra, düzeltmelerden önce: 56 passed) |
+| K7 | `testleri_calistir.bat` | Çalıştırıldı | ✅ 189 passed (taşımadan hemen sonra, düzeltmelerden önce: 56 passed) |
 | K9 | **Klasör taşıma** | Proje `C:\Projects\belediye-chatbot` konumuna taşındı, eski venv silindi, `basla.bat` venv'i yeniden kurdu | ✅ Git geçmişi (11 commit) ve remote sağlam, sayfalar 200, `sifirla.bat` çalışıyor |
 | K10 | Üretim sunucusuyla başlangıç | `basla.bat` konsol çıktısı | ✅ `Sunucu: waitress`, *development server* uyarısı yok, varsayılan şifre uyarısı ve istek satırları görünüyor |
 | K11 | Türkçe `.bat` çıktıları | Üç `.bat` dosyası çalıştırılıp ham çıktı UTF-8 olarak incelendi | ✅ *“başlatılıyor”, “tuşlarına”, “Veritabanı yeniden oluşturuldu”* doğru; komut satırı ayrıştırma hatası yok |

@@ -2,7 +2,7 @@
 
 > Bu proje bir staj çalışmasıdır. İçerdiği tüm veriler kurgusal demo verisidir, kurumun resmi verisi değildir.
 
-**Analiz tarihi:** 15.09.2026
+**Analiz tarihi:** 15.09.2026 · **Son gözden geçirme:** 22.12.2026
 **Kapsam:** Tüm kaynak kodu (Python, JavaScript, HTML/CSS şablonları, `.bat` dosyaları), testler ve dokümanlar dosya dosya okundu. İddialar, çalışan uygulama üzerinde gerçek isteklerle ve tarayıcıda doğrulandı.
 
 ## Özet
@@ -15,8 +15,10 @@
 | **Teslim öncesi ek bulgular** (2. tur) | 4 | ✅ 4'ü de düzeltildi |
 | **Toplam** | **43** | 30 düzeltildi, 13 açık (2'si kısmen) |
 
-- İlk analizden sonra test sayısı **56 → 108**, teslim öncesi düzeltmelerle **122** oldu; hepsi geçiyor.
+- İlk analizden sonra test sayısı **56 → 108**, teslim öncesi düzeltmelerle **122**, analizden sonra eklenen özelliklerin (açıklanabilirlik, geri bildirim) testleriyle birlikte **189** oldu; hepsi geçiyor.
 - Büyük mimari değişiklik gerektiren bir düzeltme yapılmadı.
+
+> **Analizden sonra eklenenler (22.12.2026).** Bu belgedeki bulgular 15.09.2026 tarihli koda aittir. Sonrasında arayüz tasarım sistemine (`tokens.css`) taşındı, açık/koyu tema eklendi, her cevabın altına *“Bu cevabı neden verdim?”* açıklaması ve başparmak oyuyla geri bildirim geldi. Bu eklemeler aşağıdaki bulguların hiçbirini geçersiz kılmadı; **3.1** (anlam yerine kelime karşılaştırması) ve **3.8** (selamlamaların cevaplanan sayılması) hâlâ geçerli. Yeni özelliklerin kendi sınırlılıkları README'nin “Sınırlılıklar” bölümünde yazılıdır.
 
 **Efor ölçeği:** XS < 15 dk · S < 1 saat · M yarım gün · L 1–3 gün · XL 3 günden fazla
 
@@ -155,7 +157,7 @@
 | 3.6 | Üretim sunucusu, HTTPS, tek süreç — 🟡 **kısmen giderildi** | Birden çok süreçte admin'in SSS güncellemesi diğer süreçlerin modelini yenilemez | ✅ **Yapıldı:** Uygulama Flask geliştirme sunucusu yerine **waitress** ile çalışıyor. ⏳ **Kalan:** Önüne HTTPS sağlayan IIS/nginx; çok süreçte model yenilemesi için veritabanında “SSS sürümü” kontrolü | L |
 | 3.7 | Sohbet geçmişinde sayfalama yok | Sadece son 200 kayıt görülebiliyor | `LIMIT/OFFSET` ile sayfalama ve tarih filtresi | S |
 | 3.8 | Selamlamalar “cevaplanan” sayılıyor | *“merhaba”* mesajları cevaplanma oranını olduğundan yüksek gösterir | `chat_log` tablosuna cevap türü sütunu eklenip istatistikte hariç tutulması (şema değişikliği gerektirir) | S |
-| 3.9 | JavaScript için otomatik test yok | Sohbet widget'ı sadece elle ve tarayıcıda test edildi | Playwright ile uçtan uca tarayıcı testleri | M |
+| 3.9 | JavaScript için **tarayıcıda çalışan** otomatik test yok | Sohbet widget'ının davranışı elle test ediliyor. (Açıklanabilirlik ve geri bildirim turunda `chat.js` ve CSS dosyaları *metin olarak* denetleniyor: bölümün varsayılan kapalı olması, `textContent` kullanımı, sabit renk yerine tasarım değişkeni. Bu, gerçek tarayıcı testinin yerini tutmaz.) | Playwright ile uçtan uca tarayıcı testleri | M |
 | 3.10 | JavaScript kapalıyken sohbet ve hızlı sorular çalışmıyor; site dışı hata sayfaları İngilizce | Az sayıda kullanıcıyı etkiler | `<noscript>` uyarısı ve Türkçe 404/500 şablonları | S |
 | 3.11 | Klavyeyle sohbet balonuna ulaşmak uzun sürüyor | Balon sayfanın en sonunda; klavye kullanıcısı tüm hızlı soruları geçmek zorunda (“Asistanla Konuş” butonu alternatif sunuyor) | Sayfa başına “Sohbete geç” atlama bağlantısı | XS |
 | 3.12 | Tek admin hesabı, rol yok | Her birim sadece kendi taleplerini görmeli | Kullanıcı tablosu, rol ve birim bazlı yetkilendirme | L |
@@ -193,7 +195,7 @@ Aynı turda kullanıcı isteğiyle yapılanlar: projede eski şehir adının kod
 | Boş, çok uzun, emoji, sadece noktalama, İngilizce mesaj | ✅ 400 veya düzgün “bulunamadı” cevabı; çökme yok | Canlı istekler + `test_edge_case_messages_do_not_crash` |
 | Enter ile gönderme, Esc ile kapatma | ✅ Form `submit` olayı ve `keydown` dinleyicisi | Kod incelemesi + tarayıcı |
 | Mobil görünüm | ✅ 390 px'te yatay taşma yok, sohbet tam ekran | Önceki tarayıcı ölçümleri |
-| Dokümanlardaki sayılar | ✅ 70 SSS, 10 kategori, doğruluk oranları kodla uyuşuyor. Test sayısı 122 olarak güncellendi. | Tarama + `pytest --collect-only` |
+| Dokümanlardaki sayılar | ✅ 70 SSS, 10 kategori, doğruluk oranları kodla uyuşuyor. Test sayısı 22.12.2026 turunda 189 olarak güncellendi. | Tarama + `pytest --collect-only` |
 
 ---
 

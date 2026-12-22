@@ -65,12 +65,12 @@
 - **Backend:** Python + Flask · **Sunucu:** waitress
 - **Veritabanı:** SQLite
 - **Doğal dil eşleştirme:** scikit-learn (TF-IDF + cosine similarity)
-- **Arayüz:** HTML, CSS, JavaScript (framework yok)
+- **Arayüz:** HTML, CSS, JavaScript (framework yok) · **Tasarım sistemi:** CSS değişkenleri, açık/koyu tema
 - **Grafikler:** Chart.js (yerel dosya)
 - **Test:** pytest · **Sürüm kontrolü:** Git / GitHub
 
 **Konuşma notu:**
-> “Backend için hafif ve öğrenmesi kolay olduğu için Flask'ı seçtim. Veritabanı olarak kurulum gerektirmeyen SQLite'ı kullandım. Chatbotun beyni scikit-learn kütüphanesindeki TF-IDF yöntemi. Arayüzde hiçbir framework kullanmadım; her satırı açıklayabilmek istedim. Grafik kütüphanesini bile internetten değil projenin içinden yüklüyorum.”
+> “Backend için hafif ve öğrenmesi kolay olduğu için Flask'ı seçtim. Veritabanı olarak kurulum gerektirmeyen SQLite'ı kullandım. Chatbotun beyni scikit-learn kütüphanesindeki TF-IDF yöntemi. Arayüzde hiçbir framework kullanmadım; her satırı açıklayabilmek istedim. Bunun yerine tüm renkleri ve ölçüleri tek bir CSS değişkeni dosyasında topladım; açık ve koyu tema bu sayede tek dosyadan geliyor. Grafik kütüphanesini bile internetten değil projenin içinden yüklüyorum.”
 
 ---
 
@@ -101,8 +101,14 @@ Sonucun ekrandaki hâli (cevap + ilgili birim):
 
 ![Sohbette başarılı cevap](ekran_goruntuleri/02_sohbet_cevap.png)
 
+**Ve chatbot bu kararı vatandaşa açıklıyor.** Cevabın altındaki *“Bu cevabı neden verdim?”* bağlantısı varsayılan olarak kapalıdır; açılınca benzerlik yüzdesini, belirleyici kelimeleri ve eşiği gösterir. Cevap veremediğinde de *“en yakın soru %26 benzerlikti, eşik %35”* der.
+
+| Cevap bulundu | Cevap bulunamadı |
+|---|---|
+| ![Açıklama bölümü açık](ekran_goruntuleri/11_aciklama_acik.png) | ![Eşik açıklaması](ekran_goruntuleri/12_aciklama_cevap_yok.png) |
+
 **Konuşma notu:**
-> “Chatbotun nasıl çalıştığını bir örnekle anlatayım. Önce mesajı temizliyorum: küçük harfe çeviriyorum, Türkçe karakterleri sadeleştiriyorum, ‘nasıl’ gibi anlam taşımayan kelimeleri atıyorum. Türkçe eklemeli bir dil olduğu için ‘faturamı’ ile ‘faturası’nın aynı kelime olduğunu anlaması gerekiyor; bunun için kelimenin ilk 5 harfini alıyorum. Sonra TF-IDF ile her kelimeye bir önem puanı veriyorum: ‘iskan’ gibi nadir kelimeler önemli, ‘belediye’ gibi her yerde geçenler önemsiz. Son olarak mesajı 70 soruyla karşılaştırıp en benzerini buluyorum. Skor 0.35'in üzerindeyse cevabı gösteriyorum, altındaysa vatandaşı ilgili birime yönlendirip talep oluşturmayı teklif ediyorum.”
+> “Chatbotun nasıl çalıştığını bir örnekle anlatayım. Önce mesajı temizliyorum: küçük harfe çeviriyorum, Türkçe karakterleri sadeleştiriyorum, ‘nasıl’ gibi anlam taşımayan kelimeleri atıyorum. Türkçe eklemeli bir dil olduğu için ‘faturamı’ ile ‘faturası’nın aynı kelime olduğunu anlaması gerekiyor; bunun için kelimenin ilk 5 harfini alıyorum. Sonra TF-IDF ile her kelimeye bir önem puanı veriyorum: ‘iskan’ gibi nadir kelimeler önemli, ‘belediye’ gibi her yerde geçenler önemsiz. Son olarak mesajı 70 soruyla karşılaştırıp en benzerini buluyorum. Skor 0.35'in üzerindeyse cevabı gösteriyorum, altındaysa vatandaşı ilgili birime yönlendirip talep oluşturmayı teklif ediyorum. Bu kararı gizli tutmuyorum: cevabın altında ‘Bu cevabı neden verdim?’ diye bir bölüm var. Açınca hangi soruyla yüzde kaç benzeştiğini ve hangi kelimelerin belirleyici olduğunu görüyorsunuz. Bence bir kamu kurumunda bu önemli: vatandaş sadece cevabı değil, cevabın nereden geldiğini de görebilmeli.”
 
 ---
 
@@ -111,7 +117,9 @@ Sonucun ekrandaki hâli (cevap + ilgili birim):
 **Ekranda:**
 - Sol: 4 tablo (faq, talep_sikayet, chat_log, admin)
 - Sağ: Admin paneli ekran görüntüsü (istatistik grafikleri)
-- Öne çıkan özellik: **Cevaplanamayan soru → “SSS olarak ekle” → chatbot artık cevaplıyor**
+- Öne çıkan özellikler:
+  - **Cevaplanamayan soru → “SSS olarak ekle” → chatbot artık cevaplıyor**
+  - **Olumsuz oy alan cevap → “SSS'yi düzenle” → cevap düzeliyor**
 
 ![Admin istatistik grafikleri](ekran_goruntuleri/10_admin_istatistik.png)
 
@@ -119,8 +127,14 @@ Sonucun ekrandaki hâli (cevap + ilgili birim):
 |---|---|
 | ![Admin SSS listesi](ekran_goruntuleri/08_admin_sss_listesi.png) | ![Admin talepler listesi](ekran_goruntuleri/09_admin_talepler.png) |
 
+Vatandaşın oyları iki yerde görünür: **memnuniyet oranı kartı** ve **olumsuz oy alan cevaplar** tablosu.
+
+![Memnuniyet oranı kartı](ekran_goruntuleri/14_admin_memnuniyet_karti.png)
+
+![Olumsuz oy alan cevaplar](ekran_goruntuleri/15_admin_olumsuz_oylar.png)
+
 **Konuşma notu:**
-> “Veritabanında dört tablo var: soru-cevaplar, talepler, sohbet geçmişi ve yönetici hesabı. Admin panelinde personel soruları ekleyip düzenleyebiliyor, talepleri takip edebiliyor ve grafiklerle hangi konuların en çok sorulduğunu görebiliyor. En sevdiğim özellik şu: Chatbot bir soruya cevap veremezse bu soru panelde listeleniyor. Personel tek tıkla bunu SSS'ye ekliyor ve chatbot bir sonraki sefere cevap verebiliyor. Yani sistem kullanıldıkça gelişiyor.”
+> “Veritabanında dört tablo var: soru-cevaplar, talepler, sohbet geçmişi ve yönetici hesabı. Admin panelinde personel soruları ekleyip düzenleyebiliyor, talepleri takip edebiliyor ve grafiklerle hangi konuların en çok sorulduğunu görebiliyor. En sevdiğim özellik şu: Chatbot bir soruya cevap veremezse bu soru panelde listeleniyor. Personel tek tıkla bunu SSS'ye ekliyor ve chatbot bir sonraki sefere cevap verebiliyor. Aynı şey yanlış cevaplar için de geçerli: vatandaş bir cevaba başparmak aşağı verdiğinde o cevap panelde ayrı bir tabloda listeleniyor ve personel tek tıkla ilgili soruyu düzeltmeye gidiyor. Yani sistem kullanıldıkça gelişiyor.”
 
 ---
 
@@ -150,20 +164,25 @@ Sonucun ekrandaki hâli (cevap + ilgili birim):
 
 <img src="ekran_goruntuleri/07_mobil_sohbet.png" alt="Mobil görünümde sohbet" width="260">
 
+| 5. Geri bildirim butonları ve oy sonrası | 6. Koyu tema |
+|---|---|
+| ![Geri bildirim](ekran_goruntuleri/13_geri_bildirim.png) | ![Koyu temada sohbet](ekran_goruntuleri/17_koyu_tema_sohbet.png) |
+
 ---
 
 ## Slayt 9 – Test, Ölçüm ve Sınırlılıklar
 
 **Ekranda:**
-- **122 otomatik test**, hepsi başarılı (birim, API, uçtan uca admin senaryosu, güvenlik, hata durumları, teslim öncesi kontroller)
+- **189 otomatik test**, hepsi başarılı (birim, API, uçtan uca admin senaryosu, güvenlik, açıklanabilirlik, geri bildirim, teslim öncesi kontroller)
 - **Güvenlik:** parametreli SQL, hash'li şifre, rastgele oturum anahtarı, giriş denemesi sınırı, CSRF, XSS koruması; talep formunda KVKK aydınlatma notu
 - **Proje sonu analizi:** 43 bulgu, 30'u düzeltildi. En kritiği: sabit oturum anahtarıyla şifresiz admin girişi → düzeltildi ve testle kanıtlandı.
 - **Doğruluk (ayarlamada kullanılmayan kontrol seti):** %65 → **%75**
 - **Sınırlılık:** Anlamı değil kelimeleri karşılaştırıyor
   - “telefon faturamı ödemek istiyorum” → *su faturası* cevabı ❌
+  - Bu yüzden açıklama bölümü ve başparmak oyu var: yanlış eşleşme hem vatandaşa görünür oluyor hem de panelde raporlanıyor
 
 **Konuşma notu:**
-> “Projeyi 122 otomatik testle doğruladım. Proje bittikten sonra tüm kodu baştan inceledim ve bulguları gerçekten denedim. En ciddisi şuydu: oturum anahtarı kodda sabit yazılıydı, bu yüzden sahte bir çerezle şifre girmeden admin paneline girilebiliyordu. Bunu düzelttim ve testle kanıtladım. Doğruluğu ölçmek için ayrıca bir betik yazdım. İlk sürümde ‘hava durumu nasıl olacak’ sorusu ‘imar durum belgesi’ ile eşleşiyordu, çünkü ikisinde de ‘durum’ kelimesi var. Stopword listesini genişletip kapsam dışı bir kelime listesi ekleyerek bunu düzelttim. Ayarlamada hiç kullanmadığım bir kontrol setinde başarı %65'ten %75'e çıktı. Ama dürüst olmam gerekirse, yöntem anlamı değil kelimeleri karşılaştırıyor: ‘telefon faturası’ sorusu hâlâ ‘su faturası’ ile eşleşiyor. Bu, TF-IDF'in doğal sınırı.”
+> “Projeyi 189 otomatik testle doğruladım. Proje bittikten sonra tüm kodu baştan inceledim ve bulguları gerçekten denedim. En ciddisi şuydu: oturum anahtarı kodda sabit yazılıydı, bu yüzden sahte bir çerezle şifre girmeden admin paneline girilebiliyordu. Bunu düzelttim ve testle kanıtladım. Doğruluğu ölçmek için ayrıca bir betik yazdım. İlk sürümde ‘hava durumu nasıl olacak’ sorusu ‘imar durum belgesi’ ile eşleşiyordu, çünkü ikisinde de ‘durum’ kelimesi var. Stopword listesini genişletip kapsam dışı bir kelime listesi ekleyerek bunu düzelttim. Ayarlamada hiç kullanmadığım bir kontrol setinde başarı %65'ten %75'e çıktı. Ama dürüst olmam gerekirse, yöntem anlamı değil kelimeleri karşılaştırıyor: ‘telefon faturası’ sorusu hâlâ ‘su faturası’ ile eşleşiyor. Bu, TF-IDF'in doğal sınırı. Bu sınırı saklamak yerine görünür yaptım: cevabın altındaki açıklama bölümü hangi soruyla eşleştiğini yazıyor, başparmak aşağı oyu da yanlış cevabı panelde listeliyor.”
 
 ---
 
@@ -174,6 +193,8 @@ Sonucun ekrandaki hâli (cevap + ilgili birim):
 **Sonuç**
 - Uçtan uca çalışan, offline, ücretsiz bir vatandaş chatbotu
 - Yönlendirme + talep kaydı + yönetim paneli
+- Her cevabın nedeni açıklanıyor, her cevap oylanabiliyor
+- Açık/koyu temalı, mobil uyumlu arayüz
 - Kurulum: tek dosyaya çift tıklama
 
 **Geliştirilebilir**
